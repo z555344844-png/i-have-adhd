@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   addMinutes,
   formatDuration,
+  formatNumber,
   isoToOdooDatetime,
   minutesBetween,
   odooDatetimeToIso,
@@ -48,13 +49,29 @@ describe("interval helpers", () => {
   });
 });
 
+describe("formatNumber", () => {
+  it("uses Arabic-Indic digits for ar-SA", () => {
+    expect(formatNumber(45, "ar")).toBe("٤٥");
+    expect(formatNumber(45, "en")).toBe("45");
+  });
+});
+
 describe("formatDuration", () => {
   it("uses correct Arabic number agreement", () => {
     expect(formatDuration(60, "ar")).toBe("ساعة");
     expect(formatDuration(120, "ar")).toBe("ساعتان");
-    expect(formatDuration(180, "ar")).toBe("3 ساعات");
-    expect(formatDuration(90, "ar")).toBe("ساعة و30 دقيقة");
-    expect(formatDuration(45, "ar")).toBe("45 دقيقة");
+    expect(formatDuration(180, "ar")).toBe("٣ ساعات");
+    expect(formatDuration(90, "ar")).toBe("ساعة و٣٠ دقيقة");
+    expect(formatDuration(45, "ar")).toBe("٤٥ دقيقة");
+  });
+
+  it("never mixes numeral systems with a price on the same card", () => {
+    // A duration rendered with Latin digits next to an Arabic-Indic price is
+    // the inconsistency this guards against.
+    const latinDigits = /[0-9]/;
+    for (const minutes of [30, 45, 60, 90, 120, 150, 180]) {
+      expect(latinDigits.test(formatDuration(minutes, "ar")), `${minutes} min`).toBe(false);
+    }
   });
 
   it("formats English compactly", () => {

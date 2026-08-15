@@ -85,7 +85,19 @@ export function minutesBetween(startIso: string, endIso: string): number {
   return Math.round((parseIso(endIso).getTime() - parseIso(startIso).getTime()) / 60_000);
 }
 
-/** `90 دقيقة` / `1 hr 30 min` — service durations on the booking screen. */
+/**
+ * Format a number for display in the given locale.
+ *
+ * `ar-SA` renders Arabic-Indic digits (٤٥), which is what `formatMoney` also
+ * produces. Any Arabic string that interpolates a raw JS number instead will
+ * sit next to a price in a different numeral system — "٤٢٠٫٠٠ ر.س." beside
+ * "ساعة و30 دقيقة" — which looks like a bug to a Saudi reader because it is.
+ */
+export function formatNumber(value: number, locale: Locale): string {
+  return new Intl.NumberFormat(localeTag[locale]).format(value);
+}
+
+/** `ساعة و٣٠ دقيقة` / `1 hr 30 min` — service durations on the booking screen. */
 export function formatDuration(minutes: number, locale: Locale): string {
   if (!Number.isFinite(minutes) || minutes < 0) {
     throw new TypeError(`Duration must be a non-negative number of minutes`);
@@ -95,11 +107,13 @@ export function formatDuration(minutes: number, locale: Locale): string {
 
   if (locale === "ar") {
     const parts: string[] = [];
+    // Arabic number agreement: 1 and 2 have their own forms, 3–10 take the
+    // plural, and the numeral is dropped entirely for 1 and 2.
     if (hours === 1) parts.push("ساعة");
     else if (hours === 2) parts.push("ساعتان");
-    else if (hours > 2) parts.push(`${hours} ساعات`);
-    if (mins > 0) parts.push(`${mins} دقيقة`);
-    return parts.length > 0 ? parts.join(" و") : "٠ دقيقة";
+    else if (hours > 2) parts.push(`${formatNumber(hours, "ar")} ساعات`);
+    if (mins > 0) parts.push(`${formatNumber(mins, "ar")} دقيقة`);
+    return parts.length > 0 ? parts.join(" و") : `${formatNumber(0, "ar")} دقيقة`;
   }
 
   const parts: string[] = [];
