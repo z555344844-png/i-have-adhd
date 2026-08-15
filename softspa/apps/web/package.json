@@ -13,11 +13,14 @@
   },
   "dependencies": {
     "@softspa/core": "workspace:*",
+    "@softspa/odoo": "workspace:*",
     "@softspa/ui": "workspace:*",
     "next": "^15.1.3",
     "next-intl": "^3.26.3",
     "react": "^19.0.0",
-    "react-dom": "^19.0.0"
+    "react-dom": "^19.0.0",
+    "server-only": "^0.0.1",
+    "zod": "^3.25.76"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.0.0",

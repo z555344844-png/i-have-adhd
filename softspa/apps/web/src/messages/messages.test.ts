@@ -51,7 +51,14 @@ describe("message catalogues", () => {
     // A missed translation usually shows up as English text sitting in the
     // Arabic file. Every Arabic value should contain Arabic script, with a
     // short allowlist for values that are legitimately Latin.
-    const latinAllowed = new Set(["brand.taglineLockup", "locale.switchTo", "footer.tagline"]);
+    const latinAllowed = new Set([
+      "brand.taglineLockup",
+      "locale.switchTo",
+      "footer.tagline",
+      // A phone-format hint. Rendering it in Arabic-Indic digits would show
+      // a format the phone keypad cannot produce.
+      "book.form.phonePlaceholder",
+    ]);
     const arabicScript = /[؀-ۿ]/;
 
     for (const [path, value] of valuesOf(ar as Json)) {

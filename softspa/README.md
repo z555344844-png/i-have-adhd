@@ -33,8 +33,8 @@ stop — that field belongs in Odoo.
 | --- | ------------------------------------------------------ | ------- |
 | 0   | Foundation — monorepo, brand system, config, dev stack | ✅ done |
 | 1   | Website — bilingual RTL/LTR shell, SEO, security       | ✅ done |
-| 2   | Odoo integration & booking                             | ⬜ next |
-| 3   | Payments (HyperPay)                                    | ⬜      |
+| 2   | Odoo integration & booking                             | ✅ done |
+| 3   | Payments (HyperPay)                                    | ⬜ next |
 | 4   | Invoicing (ZATCA via Odoo)                             | ⬜      |
 | 5   | Account & loyalty                                      | ⬜      |
 | 6   | WhatsApp & AI gift cards                               | ⬜      |
@@ -77,7 +77,7 @@ packages/
   core/          Domain types, money, phone, time, slugs, errors   ← tested
   config/        Env schema, validated at boot                     ← tested
   ui/            Brand tokens, contrast-checked                    ← tested
-  odoo/          Typed Odoo JSON-RPC client                        (module 2)
+  odoo/          Typed Odoo JSON-RPC client + addon client         ← tested
   payments/      PaymentGateway interface + HyperPay adapter       (module 3)
   messaging/     MessagingProvider + WhatsApp Cloud API adapter    (module 6)
   ai/            Anthropic clients, agent tools, guardrails        (module 7)

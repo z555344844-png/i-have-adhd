@@ -1,11 +1,17 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { FixtureCatalogueSource } from "./fixtures";
-import { getCatalogueSource, setCatalogueSource } from "./index";
+import {
+  OdooCatalogueSource,
+  getCatalogueSource,
+  resetOdooClient,
+  setCatalogueSource,
+} from "./index";
 import { loadCatalogue } from "./source";
 
 afterEach(() => {
   vi.unstubAllEnvs();
   setCatalogueSource(undefined);
+  resetOdooClient();
 });
 
 describe("the source-of-truth guard", () => {
@@ -19,13 +25,30 @@ describe("the source-of-truth guard", () => {
     expect(() => new FixtureCatalogueSource()).toThrow(/never run in production/);
   });
 
-  it("refuses to resolve any source in production until Odoo is wired", () => {
+  it("refuses to resolve any source in production when Odoo is not configured", () => {
     vi.stubEnv("NODE_ENV", "production");
-    expect(() => getCatalogueSource()).toThrow(/must not serve prices from anywhere else/);
+    vi.stubEnv("ODOO_URL", "");
+    resetOdooClient();
+    expect(() => getCatalogueSource()).toThrow(/must not serve services or prices/);
   });
 
-  it("serves fixtures in development", () => {
+  it("uses Odoo, not fixtures, as soon as Odoo is configured", () => {
+    // A developer with credentials should be looking at real data. Fixtures
+    // are the fallback, never the preference.
     vi.stubEnv("NODE_ENV", "development");
+    vi.stubEnv("ODOO_URL", "https://softspa.odoo.com");
+    vi.stubEnv("ODOO_DB", "softspa");
+    vi.stubEnv("ODOO_USERNAME", "integration@softspa.sa");
+    vi.stubEnv("ODOO_API_KEY", "key-000000000000000000");
+    resetOdooClient();
+
+    expect(getCatalogueSource()).toBeInstanceOf(OdooCatalogueSource);
+  });
+
+  it("falls back to fixtures in development when Odoo is absent", () => {
+    vi.stubEnv("NODE_ENV", "development");
+    vi.stubEnv("ODOO_URL", "");
+    resetOdooClient();
     expect(getCatalogueSource()).toBeInstanceOf(FixtureCatalogueSource);
   });
 });

@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+  <data noupdate="1">
+
+    <!--
+      The API key the web platform authenticates with.
+
+      Deliberately created EMPTY. The controller refuses every call while it
+      is unset, so a freshly installed addon is closed rather than open with
+      a default anyone could look up in this file.
+
+      Set it after install, to the same value as ODOO_ADDON_KEY in the
+      platform's environment:
+        Settings > Technical > System Parameters > softspa_api.key
+    -->
+    <record id="softspa_api_key" model="ir.config_parameter">
+      <field name="key">softspa_api.key</field>
+      <field name="value"></field>
+    </record>
+
+    <!-- Customer-facing booking references: SS-2026-000123 -->
+    <record id="seq_softspa_booking" model="ir.sequence">
+      <field name="name">Soft Spa Booking Reference</field>
+      <field name="code">softspa.booking</field>
+      <field name="prefix">SS-%(year)s-</field>
+      <field name="padding">6</field>
+      <field name="number_increment">1</field>
+      <field name="implementation">no_gap</field>
+      <field name="company_id" eval="False"/>
+    </record>
+
+  </data>
+</odoo>

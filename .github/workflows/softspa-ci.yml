@@ -50,6 +50,19 @@ jobs:
       - name: Unit and contract tests
         run: pnpm test
 
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Odoo addon tests
+        # The addon's helpers are deliberately dependency-free so they can be
+        # tested without booting Odoo — including the parity cases that keep
+        # phone normalisation identical on both sides.
+        run: |
+          pip install pytest
+          python -m pytest apps/odoo-addon/tests -q
+
       - name: End-to-end tests
         # Boots the production build and asserts the behaviours that only
         # exist there: CSP nonce pairing, security headers, locale routing.

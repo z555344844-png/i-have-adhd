@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+  <!--
+    Booking details on the appointment form, so reception can see where a
+    booking came from and what state it is in without opening the database.
+  -->
+  <record id="view_calendar_event_form_softspa" model="ir.ui.view">
+    <field name="name">calendar.event.form.softspa</field>
+    <field name="model">calendar.event</field>
+    <field name="inherit_id" ref="calendar.view_calendar_event_form"/>
+    <field name="arch" type="xml">
+      <sheet position="inside">
+        <group string="Soft Spa booking" name="softspa"
+               invisible="not x_softspa_reference and not x_softspa_status">
+          <group>
+            <field name="x_softspa_reference" readonly="1"/>
+            <field name="x_softspa_status" readonly="1"/>
+            <field name="x_softspa_hold_expires_at" readonly="1"
+                   invisible="x_softspa_status != 'held'"/>
+          </group>
+          <group>
+            <field name="x_softspa_source" readonly="1"/>
+            <field name="x_softspa_campaign" readonly="1"/>
+          </group>
+        </group>
+      </sheet>
+    </field>
+  </record>
+
+  <!--
+    Bookings that took payment but failed to complete in Odoo.
+
+    This is the queue that must never be silently long. A booking lands here
+    when a customer has been charged but something downstream failed — the
+    money is real, so a person has to resolve it.
+  -->
+  <record id="action_softspa_needs_attention" model="ir.actions.act_window">
+    <field name="name">Bookings needing attention</field>
+    <field name="res_model">calendar.event</field>
+    <field name="view_mode">list,form,calendar</field>
+    <field name="domain">[('x_softspa_status', '=', 'needs_attention')]</field>
+    <field name="context">{'search_default_group_by_company': 1}</field>
+    <field name="help" type="html">
+      <p class="o_view_nocontent_smiling_face">Nothing needs attention</p>
+      <p>
+        Bookings appear here when a customer paid but the appointment could not
+        be completed automatically. Each one is real money against a booking
+        that may not exist — resolve them the same day.
+      </p>
+    </field>
+  </record>
+
+  <menuitem
+      id="menu_softspa_needs_attention"
+      name="Soft Spa: needs attention"
+      parent="calendar.mail_menu_calendar"
+      action="action_softspa_needs_attention"
+      sequence="90"/>
+
+</odoo>

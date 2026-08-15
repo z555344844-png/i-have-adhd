@@ -150,5 +150,61 @@
       "body": "Our team has been notified. Try refreshing the page.",
       "cta": "Try again"
     }
+  },
+  "book": {
+    "meta": {
+      "title": "Book your appointment",
+      "description": "Book online at Soft Spa. Choose your branch, your treatment and a time that suits you."
+    },
+    "heading": "Book your appointment",
+    "steps": {
+      "branch": "Branch",
+      "service": "Treatment",
+      "time": "Time",
+      "details": "Your details"
+    },
+    "chooseBranch": "Choose a branch",
+    "chooseService": "Choose a treatment",
+    "chooseTime": "Choose a time",
+    "yourDetails": "Your details",
+    "change": "Change",
+    "noSlots": "No times are available in this period. Try other days.",
+    "slotsUnavailable": "We can't show available times right now. Please try again shortly.",
+    "today": "Today",
+    "tomorrow": "Tomorrow",
+    "summary": "Booking summary",
+    "total": "Total",
+    "vatIncluded": "VAT included",
+    "form": {
+      "name": "Name",
+      "namePlaceholder": "Your name",
+      "phone": "Mobile number",
+      "phonePlaceholder": "05XXXXXXXX",
+      "phoneHelp": "We'll send your confirmation on WhatsApp.",
+      "email": "Email (optional)",
+      "notes": "Notes (optional)",
+      "notesPlaceholder": "Anything you'd like us to know before your visit",
+      "marketing": "Send me Soft Spa offers and news",
+      "payOnArrival": "Pay on arrival",
+      "submit": "Confirm booking",
+      "submitting": "Confirming…"
+    },
+    "errors": {
+      "nameRequired": "Please enter your name.",
+      "phoneInvalid": "Enter a valid Saudi mobile number, e.g. 0501234567.",
+      "slotRequired": "Please choose a time."
+    },
+    "confirmed": {
+      "meta": {
+        "title": "Your booking is confirmed",
+        "description": "Your Soft Spa booking details."
+      },
+      "heading": "Your booking is confirmed",
+      "body": "We look forward to welcoming you. We've sent the details to you on WhatsApp.",
+      "reference": "Booking reference",
+      "when": "When",
+      "where": "Branch",
+      "backHome": "Back to home"
+    }
   }
 }

@@ -158,6 +158,35 @@ describe("SEO", () => {
   });
 });
 
+describe("the booking flow", () => {
+  it("starts at the branch step", async () => {
+    const { response, body } = await get("/ar/book");
+    expect(response.status).toBe(200);
+    expect(body).toContain("احجز موعدك");
+  });
+
+  it("is never indexed — a chosen slot in a URL goes stale", async () => {
+    const { body } = await get("/en/book");
+    expect(body).toMatch(/name="robots"[^>]*content="[^"]*noindex/i);
+  });
+
+  it("degrades to a message rather than 500-ing without Odoo", async () => {
+    // This build has no Odoo configured, which is the honest state until
+    // credentials arrive. Every step must still render.
+    for (const path of ["/ar/book", "/en/book", "/ar/book?branch=1", "/ar/book/confirmed"]) {
+      const { response } = await get(path);
+      expect(response.status, path).toBe(200);
+    }
+  });
+
+  it("shows a booking reference as text, never as markup", async () => {
+    // The reference arrives in a query string, so it is untrusted.
+    const injected = encodeURIComponent("<img src=x onerror=alert(1)>");
+    const { body } = await get(`/ar/book/confirmed?reference=${injected}`);
+    expect(body).not.toContain("<img src=x");
+  });
+});
+
 describe("the source-of-truth guard, end to end", () => {
   /**
    * This build runs with NODE_ENV=production and no Odoo configured, so the

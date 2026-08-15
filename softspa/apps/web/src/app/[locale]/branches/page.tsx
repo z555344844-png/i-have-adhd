@@ -4,7 +4,11 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { Link } from "@/i18n/navigation";
-import { FixtureCatalogueSource, getCatalogueSource, loadCatalogue } from "@/lib/catalogue";
+import {
+  getCatalogueSource,
+  loadFromCatalogue,
+  supportsUnpublishedBranches,
+} from "@/lib/catalogue";
 import { branchJsonLd, breadcrumbJsonLd, serializeJsonLd } from "@/lib/seo/jsonld";
 import { buildPageMetadata } from "@/lib/seo/metadata";
 
@@ -34,19 +38,12 @@ export default async function BranchesPage({ params }: { params: Promise<{ local
   const nav = await getTranslations("nav");
   const nonce = (await headers()).get("x-nonce") ?? undefined;
 
-  // Resolving the source must happen INSIDE loadCatalogue. It can throw — the
-  // production guard does exactly that until Odoo is wired — and a throw out
-  // here escapes to the error boundary and 500s a marketing page instead of
-  // degrading to a graceful message.
-  const result = await loadCatalogue(() => {
-    const source = getCatalogueSource();
+  const result = await loadFromCatalogue(getCatalogueSource, (source) =>
     // Unpublished branches still appear, marked "opening soon" — the brief
     // calls out a Riyadh branch launching soon, and hiding it entirely wastes
     // the interest it generates.
-    return source instanceof FixtureCatalogueSource
-      ? source.listAllBranches()
-      : source.listBranches();
-  });
+    supportsUnpublishedBranches(source) ? source.listAllBranches() : source.listBranches(),
+  );
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6">

@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+
+  <record id="view_product_template_form_softspa" model="ir.ui.view">
+    <field name="name">product.template.form.softspa</field>
+    <field name="model">product.template</field>
+    <field name="inherit_id" ref="product.product_template_form_view"/>
+    <field name="arch" type="xml">
+      <notebook position="inside">
+        <page string="Soft Spa Website" name="softspa">
+          <group>
+            <group string="Online booking">
+              <field name="x_softspa_published"/>
+              <field name="x_softspa_appointment_type_id"/>
+              <field name="x_softspa_slug" placeholder="حمام-مغربي"/>
+            </group>
+          </group>
+          <div class="text-muted">
+            <p>
+              A published service needs an <b>appointment type</b> — that is where
+              its duration, its rooms or therapists, and its working hours come
+              from. Without one the website has no times to offer, so publishing
+              is blocked.
+            </p>
+            <p>
+              Arabic slugs are preferred. "حمام-مغربي" ranks better for Arabic
+              searches than a transliteration.
+            </p>
+            <p>
+              Prices are never copied to the website. Whatever the pricelist says
+              at the moment a customer books is what they pay.
+            </p>
+          </div>
+        </page>
+      </notebook>
+    </field>
+  </record>
+
+</odoo>

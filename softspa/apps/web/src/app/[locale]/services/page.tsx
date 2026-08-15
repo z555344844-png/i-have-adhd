@@ -4,7 +4,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { Link } from "@/i18n/navigation";
-import { getCatalogueSource, loadCatalogue } from "@/lib/catalogue";
+import { getCatalogueSource, loadFromCatalogue } from "@/lib/catalogue";
 import { breadcrumbJsonLd, serializeJsonLd, serviceJsonLd } from "@/lib/seo/jsonld";
 import { buildPageMetadata } from "@/lib/seo/metadata";
 
@@ -34,7 +34,7 @@ export default async function ServicesPage({ params }: { params: Promise<{ local
   const nav = await getTranslations("nav");
   const nonce = (await headers()).get("x-nonce") ?? undefined;
 
-  const result = await loadCatalogue(() => getCatalogueSource().listServices());
+  const result = await loadFromCatalogue(getCatalogueSource, (source) => source.listServices());
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6">

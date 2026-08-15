@@ -43,3 +43,21 @@ export async function loadCatalogue<T>(load: () => Promise<T[]>): Promise<Catalo
     return { status: "unavailable" };
   }
 }
+
+/**
+ * Load from the catalogue, resolving the source *inside* the error boundary.
+ *
+ * Prefer this over `getCatalogueSource()` + `loadCatalogue()`. Resolving the
+ * source can throw — the production guard does exactly that when Odoo is not
+ * configured — and a throw at the top of a page render escapes to the error
+ * boundary and 500s a marketing page instead of degrading to a message.
+ *
+ * This has already been the same bug twice. Taking the resolver as a
+ * parameter makes it structurally impossible rather than a thing to remember.
+ */
+export async function loadFromCatalogue<T>(
+  resolve: () => CatalogueSource,
+  load: (source: CatalogueSource) => Promise<T[]>,
+): Promise<CatalogueResult<T[]>> {
+  return loadCatalogue(() => load(resolve()));
+}
