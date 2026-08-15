@@ -1,2 +1,2 @@
-export * from "./brand.js";
-export * from "./contrast.js";
+export * from "./brand";
+export * from "./contrast";

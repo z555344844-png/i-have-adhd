@@ -50,6 +50,11 @@ jobs:
       - name: Unit and contract tests
         run: pnpm test
 
+      - name: End-to-end tests
+        # Boots the production build and asserts the behaviours that only
+        # exist there: CSP nonce pairing, security headers, locale routing.
+        run: pnpm test:e2e
+
   secret-scan:
     runs-on: ubuntu-latest
     steps:

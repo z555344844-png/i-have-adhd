@@ -1,0 +1,154 @@
+{
+  "brand": {
+    "name": "Soft Spa",
+    "tagline": "Genuine Calm",
+    "taglineLockup": "هدوء حقيقي — Genuine Calm"
+  },
+  "nav": {
+    "home": "Home",
+    "services": "Services",
+    "packages": "Packages",
+    "branches": "Branches",
+    "gifts": "Gifts",
+    "offers": "Offers",
+    "account": "My account",
+    "book": "Book now",
+    "menu": "Menu",
+    "close": "Close",
+    "skipToContent": "Skip to content"
+  },
+  "locale": {
+    "switchTo": "العربية",
+    "switchLabel": "Change language",
+    "current": "English"
+  },
+  "home": {
+    "meta": {
+      "title": "Soft Spa — Genuine Calm",
+      "description": "Spa and wellness in Al-Madinah and Riyadh. Massage, Moroccan bath and skincare in unhurried surroundings. Book online."
+    },
+    "hero": {
+      "heading": "A moment of calm, well earned",
+      "body": "Unhurried care, practised hands, and a place that restores your balance. Book at the branch nearest you.",
+      "primaryCta": "Book now",
+      "secondaryCta": "Browse services"
+    },
+    "services": {
+      "heading": "Our services",
+      "body": "Choose what suits you. We'll take care of the rest.",
+      "cta": "All services"
+    },
+    "branches": {
+      "heading": "Our branches",
+      "body": "We welcome you in Al-Madinah and Riyadh.",
+      "cta": "Branch details"
+    },
+    "gifts": {
+      "heading": "Gift a moment of calm",
+      "body": "A Soft Spa gift card, delivered straight to them on WhatsApp.",
+      "cta": "Send a gift"
+    },
+    "promise": {
+      "heading": "Why Soft Spa",
+      "calm": {
+        "title": "Surroundings that settle you",
+        "body": "Generous space, gentle light, and comfortable quiet."
+      },
+      "care": {
+        "title": "Practised care",
+        "body": "A team trained to clear service standards at every branch."
+      },
+      "clean": {
+        "title": "Uncompromising cleanliness",
+        "body": "Full sterilisation and preparation before every session."
+      }
+    }
+  },
+  "services": {
+    "meta": {
+      "title": "Services & packages",
+      "description": "Massage, Moroccan bath, facials, manicure and pedicure. Explore Soft Spa's services and prices, and book online."
+    },
+    "heading": "Services & packages",
+    "intro": "Every service and price is read live from our system.",
+    "duration": "Duration",
+    "from": "From",
+    "book": "Book",
+    "filterAll": "All",
+    "empty": "No services are listed right now. Get in touch and we'll be glad to help.",
+    "unavailable": "We can't show services at the moment. Please try again shortly."
+  },
+  "branches": {
+    "meta": {
+      "title": "Our branches",
+      "description": "Soft Spa branches in Al-Madinah and Riyadh. Addresses, opening hours and how to book."
+    },
+    "heading": "Our branches",
+    "intro": "The same care, at every branch.",
+    "directions": "Directions",
+    "call": "Call us",
+    "bookHere": "Book at this branch",
+    "empty": "Our branches will be announced soon.",
+    "openingSoon": "Opening soon"
+  },
+  "offers": {
+    "meta": {
+      "title": "Offers",
+      "description": "Current Soft Spa offers on massage, Moroccan bath and skincare."
+    },
+    "heading": "Offers",
+    "intro": "For a limited time.",
+    "codeLabel": "Promo code",
+    "copy": "Copy",
+    "copied": "Copied",
+    "empty": "No offers right now. Follow us for what's next."
+  },
+  "common": {
+    "loading": "Loading…",
+    "retry": "Try again",
+    "currency": "SAR",
+    "minutes": "min",
+    "required": "Required",
+    "back": "Back"
+  },
+  "footer": {
+    "tagline": "هدوء حقيقي — Genuine Calm",
+    "explore": "Explore",
+    "company": "About Soft Spa",
+    "about": "Our story",
+    "careers": "Careers",
+    "contact": "Contact",
+    "legal": "Legal",
+    "privacy": "Privacy policy",
+    "terms": "Terms & conditions",
+    "follow": "Follow us",
+    "rights": "All rights reserved, Soft Spa.",
+    "vat": "VAT number"
+  },
+  "consent": {
+    "heading": "We respect your privacy",
+    "body": "We use cookies to improve your experience and measure how the site performs. The choice is yours.",
+    "acceptAll": "Accept all",
+    "essentialOnly": "Essential only",
+    "manage": "Customise",
+    "categories": {
+      "essential": "Essential — required for the site and booking to work",
+      "analytics": "Analytics — help us understand how the site is used",
+      "marketing": "Marketing — to show offers that suit you"
+    },
+    "save": "Save choices",
+    "privacyLink": "Read the privacy policy"
+  },
+  "error": {
+    "notFound": {
+      "title": "Page not found",
+      "body": "The link may have changed, or the page was removed.",
+      "cta": "Back to home"
+    },
+    "generic": {
+      "title": "Something went wrong",
+      "body": "Our team has been notified. Try refreshing the page.",
+      "cta": "Try again"
+    }
+  }
+}

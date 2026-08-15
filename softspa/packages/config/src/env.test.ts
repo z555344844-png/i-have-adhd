@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { SECRET_ENV_KEYS, loadEnv } from "./env.js";
+import { SECRET_ENV_KEYS, loadEnv } from "./env";
 
 /** A complete, valid development environment. Tests mutate copies of it. */
 function baseEnv(overrides: Record<string, string> = {}): NodeJS.ProcessEnv {

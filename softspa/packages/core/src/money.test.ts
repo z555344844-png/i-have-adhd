@@ -9,7 +9,7 @@ import {
   sarToHalalas,
   splitVatInclusive,
   subtractHalalas,
-} from "./money.js";
+} from "./money";
 
 describe("sarToHalalas", () => {
   it("converts whole and fractional riyals", () => {

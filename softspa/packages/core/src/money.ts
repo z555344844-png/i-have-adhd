@@ -8,7 +8,7 @@
  * gateway charged, and for the arithmetic in reports.
  */
 
-import { localeTag, type Locale } from "./locale.js";
+import { localeTag, type Locale } from "./locale";
 
 export const CURRENCY = "SAR" as const;
 export type Currency = typeof CURRENCY;

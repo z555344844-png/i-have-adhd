@@ -6,7 +6,7 @@ import {
   minutesBetween,
   odooDatetimeToIso,
   riyadhDateKey,
-} from "./time.js";
+} from "./time";
 
 describe("odooDatetimeToIso", () => {
   it("treats Odoo's naive datetimes as UTC", () => {

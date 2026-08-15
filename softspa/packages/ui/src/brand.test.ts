@@ -1,8 +1,8 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { brand, theme } from "./brand.js";
-import { WCAG_AA_LARGE, WCAG_AA_NORMAL, contrastRatio } from "./contrast.js";
+import { brand, theme } from "./brand";
+import { WCAG_AA_LARGE, WCAG_AA_NORMAL, contrastRatio } from "./contrast";
 
 const themes = ["light", "dark"] as const;
 

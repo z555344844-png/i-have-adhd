@@ -5,7 +5,7 @@
  * from prose alone.
  */
 
-import type { Locale } from "./locale.js";
+import type { Locale } from "./locale";
 
 export type ErrorCode =
   | "VALIDATION_FAILED"

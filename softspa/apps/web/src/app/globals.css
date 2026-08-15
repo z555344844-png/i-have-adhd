@@ -1,0 +1,126 @@
+@import "tailwindcss";
+@import "@softspa/ui/tokens.css";
+
+/*
+ * Bridge the brand tokens into Tailwind's theme so `bg-surface`, `text-muted`
+ * and `rounded-lg` all resolve to brand values. Utilities and tokens stay in
+ * sync because there is only one definition of each colour.
+ */
+@theme inline {
+  --color-background: var(--ss-background);
+  --color-surface: var(--ss-surface);
+  --color-surface-muted: var(--ss-surface-muted);
+  --color-border: var(--ss-border);
+  --color-ink: var(--ss-text);
+  --color-muted: var(--ss-text-muted);
+  --color-primary: var(--ss-primary);
+  --color-primary-hover: var(--ss-primary-hover);
+  --color-primary-contrast: var(--ss-primary-contrast);
+  --color-accent: var(--ss-accent);
+  --color-accent-contrast: var(--ss-accent-contrast);
+  --color-success: var(--ss-success);
+  --color-warning: var(--ss-warning);
+  --color-danger: var(--ss-danger);
+
+  --font-sans: var(--ss-font-family);
+
+  --radius-sm: var(--ss-radius-sm);
+  --radius-md: var(--ss-radius-md);
+  --radius-lg: var(--ss-radius-lg);
+
+  --shadow-soft-sm: var(--ss-shadow-sm);
+  --shadow-soft-md: var(--ss-shadow-md);
+  --shadow-soft-lg: var(--ss-shadow-lg);
+}
+
+/*
+ * Vazirmatn, self-hosted and variable (SIL OFL — see public/fonts/LICENSE.txt).
+ *
+ * Self-hosting is not a preference here: a Google Fonts request from a Saudi
+ * visitor's browser is a third-party transfer of their IP address, which we
+ * would then have to disclose under PDPL.
+ *
+ * Split into Arabic and Latin subsets so an Arabic visitor never downloads
+ * 34KB of Latin glyphs, and vice versa. `font-display: swap` keeps text
+ * visible during load — a blank page is worse than a brief fallback font.
+ */
+@font-face {
+  font-family: "Vazirmatn";
+  src: url("/fonts/vazirmatn-arabic-wght.woff2") format("woff2-variations");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+  unicode-range:
+    U+0600-06FF, U+0750-077F, U+0870-088E, U+08A0-08FF, U+FB50-FDFF, U+FE70-FEFF, U+200C-200E,
+    U+2010-2011, U+204F, U+2E41, U+FBB2-FBC2;
+}
+
+@font-face {
+  font-family: "Vazirmatn";
+  src: url("/fonts/vazirmatn-latin-wght.woff2") format("woff2-variations");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+2074, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    background-color: var(--ss-background);
+    color: var(--ss-text);
+    font-family: var(--ss-font-family);
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /*
+   * Arabic numerals inside otherwise-Arabic UI: keep prices and times in
+   * Latin digits where they sit next to Latin currency codes, so a price
+   * never renders half in one numeral system and half in the other.
+   */
+  .tabular {
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum";
+  }
+
+  /* Headings carry the brand's calm: generous, never shouty. */
+  h1,
+  h2,
+  h3 {
+    color: var(--ss-text);
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+}
+
+@layer components {
+  /*
+   * The skip link is the first focusable element on every page. It stays
+   * off-screen until focused, which is what makes keyboard navigation of a
+   * long RTL page tolerable.
+   */
+  .skip-link {
+    position: absolute;
+    inset-inline-start: -9999px;
+    inset-block-start: 0;
+    z-index: 100;
+    padding: var(--ss-space-sm) var(--ss-space-md);
+    background: var(--ss-primary);
+    color: var(--ss-primary-contrast);
+    border-end-end-radius: var(--ss-radius-md);
+  }
+
+  .skip-link:focus {
+    inset-inline-start: 0;
+  }
+}

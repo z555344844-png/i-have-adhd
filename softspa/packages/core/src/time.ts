@@ -8,7 +8,7 @@
  * open. These helpers format and compare; they never decide availability.
  */
 
-import { localeTag, type Locale } from "./locale.js";
+import { localeTag, type Locale } from "./locale";
 
 export const SPA_TIMEZONE = "Asia/Riyadh";
 

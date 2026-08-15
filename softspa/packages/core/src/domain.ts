@@ -8,8 +8,8 @@
  */
 
 import { z } from "zod";
-import { localeSchema, type Locale } from "./locale.js";
-import type { Halalas } from "./money.js";
+import { localeSchema, type Locale } from "./locale";
+import type { Halalas } from "./money";
 
 /** Text that exists in both languages. Odoo gives us one language per read. */
 export const localizedTextSchema = z.object({

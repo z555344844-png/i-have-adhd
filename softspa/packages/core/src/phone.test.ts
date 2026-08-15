@@ -5,7 +5,7 @@ import {
   isValidSaudiPhone,
   maskPhone,
   normalizeSaudiPhone,
-} from "./phone.js";
+} from "./phone";
 
 describe("normalizeSaudiPhone", () => {
   const canonical = "966501234567";

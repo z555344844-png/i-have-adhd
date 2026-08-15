@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parsePathSegment, slugify, toPathSegment } from "./slug.js";
+import { parsePathSegment, slugify, toPathSegment } from "./slug";
 
 describe("slugify", () => {
   it("keeps Arabic readable", () => {

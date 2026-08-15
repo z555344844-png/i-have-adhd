@@ -32,8 +32,8 @@ stop — that field belongs in Odoo.
 | #   | Module                                                 | State   |
 | --- | ------------------------------------------------------ | ------- |
 | 0   | Foundation — monorepo, brand system, config, dev stack | ✅ done |
-| 1   | Website — bilingual RTL/LTR shell, SEO, security       | ⬜ next |
-| 2   | Odoo integration & booking                             | ⬜      |
+| 1   | Website — bilingual RTL/LTR shell, SEO, security       | ✅ done |
+| 2   | Odoo integration & booking                             | ⬜ next |
 | 3   | Payments (HyperPay)                                    | ⬜      |
 | 4   | Invoicing (ZATCA via Odoo)                             | ⬜      |
 | 5   | Account & loyalty                                      | ⬜      |
@@ -90,14 +90,14 @@ tests/           Contract and end-to-end suites
 
 ## Commands
 
-| Command          | What it does                                   |
-| ---------------- | ---------------------------------------------- |
-| `pnpm dev`       | Run every app in watch mode                    |
-| `pnpm test`      | Unit and contract tests across the workspace   |
-| `pnpm test:e2e`  | Playwright, booking flow in Arabic and English |
-| `pnpm typecheck` | Strict TypeScript across the workspace         |
-| `pnpm lint`      | ESLint                                         |
-| `pnpm format`    | Prettier, write                                |
+| Command          | What it does                                                      |
+| ---------------- | ----------------------------------------------------------------- |
+| `pnpm dev`       | Run every app in watch mode                                       |
+| `pnpm test`      | Unit and contract tests across the workspace                      |
+| `pnpm test:e2e`  | Builds and boots the app, then asserts CSP, headers, RTL/LTR, SEO |
+| `pnpm typecheck` | Strict TypeScript across the workspace                            |
+| `pnpm lint`      | ESLint                                                            |
+| `pnpm format`    | Prettier, write                                                   |
 
 ---
 
