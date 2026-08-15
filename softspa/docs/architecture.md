@@ -2,8 +2,8 @@
 
 > هدوء حقيقي — Genuine Calm
 >
-> Status: **proposal, awaiting sign-off**. Nothing here is built yet.
-> Module 1 starts once the blocking questions at the bottom are answered.
+> Status: **approved**. The four blocking questions are answered — see
+> [§9 Decisions](#9-decisions). Build proceeds module by module.
 
 ---
 
@@ -44,12 +44,12 @@ Concretely, this means:
                                    │
 ┌──────────┐   HTTPS   ┌───────────┴───────────┐   ┌─────────────────────┐
 │  Web     ├──────────▶│                       ├──▶│ Payment gateway     │
-│ (Next.js)│           │      API service      │   │ (Moyasar / Tap …)   │
+│ (Next.js)│           │      API service      │   │ (HyperPay)          │
 └──────────┘           │      (NestJS)         │◀──┤ webhook             │
                        │                       │   └─────────────────────┘
 ┌──────────┐  webhook  │  ┌─────────────────┐  │   ┌─────────────────────┐
 │ WhatsApp ├──────────▶│  │ jobs (BullMQ)   │  ├──▶│ WhatsApp provider   │
-│ inbound  │◀──────────┤  │ reminders       │  │   │ (Cloud API / …)     │
+│ inbound  │◀──────────┤  │ reminders       │  │   │ (Meta Cloud API)    │
 └──────────┘   send    │  │ receipts        │  │   └─────────────────────┘
                        │  │ daily report    │  │   ┌─────────────────────┐
                        │  │ outbox retry    │  ├──▶│ Anthropic API       │
@@ -97,26 +97,26 @@ expires, the hold from ② is released by a reaper job. Slot holds have a
 
 ## 3. Tech stack
 
-| Layer | Choice | Why |
-|---|---|---|
-| Monorepo | pnpm workspaces + Turborepo | One language across web/api/agents; shared types with Odoo mapping in one place |
-| Web | Next.js 15 (App Router), TypeScript | SSR/ISR is required for the SEO deliverable; RSC keeps Odoo calls server-side so credentials never reach the browser |
-| Styling | Tailwind CSS + shadcn/ui, logical properties | RTL/LTR from one stylesheet via `ms-`/`me-`/`start`/`end` — no mirrored CSS file |
-| i18n | next-intl, `/[locale]/…` routes, `dir` on `<html>` | Real URLs per locale (`/ar/...`, `/en/...`) → hreflang + separate indexing |
-| Fonts | Vazirmatn (brand font), self-hosted, subset | Matches brand guide; covers Arabic + Latin in one family |
-| API | NestJS on Fastify | Webhooks, queues, cron, agent tools and RBAC need a real server; Nest's module/DI structure keeps the eight modules genuinely separable |
-| DB | PostgreSQL 16 + Prisma | Platform-only state; `pgcrypto` for field-level encryption |
-| Queue/cache | Redis + BullMQ | Reminders, receipts, report schedule, outbox retry, rate limiting, slot holds |
-| Odoo client | Hand-rolled typed JSON-RPC client (`packages/odoo`) | Existing npm Odoo clients are untyped and unmaintained; this is the highest-risk surface and deserves our own tests |
-| Odoo addon | `softspa_api` (Python, thin) | One authenticated endpoint per atomic operation instead of 6 chatty RPCs with race windows |
-| Payments | `PaymentGateway` interface; **Moyasar** default adapter | Best Mada + Apple Pay story, SAR-native, clean webhook signing. Tap/HyperPay/PayTabs adapters drop in behind the same interface |
-| WhatsApp | `MessagingProvider` interface; **Meta Cloud API** default | Direct = no per-message markup, full template control, media send for gift cards. Unifonic adapter if a local BSP is required |
-| AI | Anthropic API — `claude-sonnet-5` (chat), `claude-opus-5` (reports), tool use | Concierge, daily report, gift-card copy |
-| Gift-card art | Brand-locked SVG template (Satori + resvg) + AI copy + AI background | Brand-safe by construction; a raw text-to-image model cannot be trusted to keep the palette and logo right |
-| Auth | Phone-first OTP over WhatsApp/SMS, JWT + rotating refresh | KSA norm; the phone number is also the WhatsApp identity and the Odoo `res.partner` key |
-| Observability | pino → OpenTelemetry, Sentry, `/healthz` `/readyz` | Odoo outages must be visible before customers notice |
-| Tests | Vitest (unit/contract), Playwright (e2e ar+en), docker-compose Odoo (integration) | Booking/payment/invoice flows are the required automated coverage |
-| CI/CD | GitHub Actions → Docker images → target host | Lint, typecheck, unit, contract, e2e on every PR |
+| Layer         | Choice                                                                            | Why                                                                                                                                     |
+| ------------- | --------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| Monorepo      | pnpm workspaces + Turborepo                                                       | One language across web/api/agents; shared types with Odoo mapping in one place                                                         |
+| Web           | Next.js 15 (App Router), TypeScript                                               | SSR/ISR is required for the SEO deliverable; RSC keeps Odoo calls server-side so credentials never reach the browser                    |
+| Styling       | Tailwind CSS + shadcn/ui, logical properties                                      | RTL/LTR from one stylesheet via `ms-`/`me-`/`start`/`end` — no mirrored CSS file                                                        |
+| i18n          | next-intl, `/[locale]/…` routes, `dir` on `<html>`                                | Real URLs per locale (`/ar/...`, `/en/...`) → hreflang + separate indexing                                                              |
+| Fonts         | Vazirmatn (brand font), self-hosted, subset                                       | Matches brand guide; covers Arabic + Latin in one family                                                                                |
+| API           | NestJS on Fastify                                                                 | Webhooks, queues, cron, agent tools and RBAC need a real server; Nest's module/DI structure keeps the eight modules genuinely separable |
+| DB            | PostgreSQL 16 + Prisma                                                            | Platform-only state; `pgcrypto` for field-level encryption                                                                              |
+| Queue/cache   | Redis + BullMQ                                                                    | Reminders, receipts, report schedule, outbox retry, rate limiting, slot holds                                                           |
+| Odoo client   | Hand-rolled typed JSON-RPC client (`packages/odoo`)                               | Existing npm Odoo clients are untyped and unmaintained; this is the highest-risk surface and deserves our own tests                     |
+| Odoo addon    | `softspa_api` (Python, thin)                                                      | One authenticated endpoint per atomic operation instead of 6 chatty RPCs with race windows                                              |
+| Payments      | `PaymentGateway` interface; **HyperPay** default adapter                          | Chosen by Soft Spa. Mada, cards, Apple Pay, STC Pay via COPYandPAY. Moyasar/Tap/PayTabs adapters drop in behind the same interface      |
+| WhatsApp      | `MessagingProvider` interface; **Meta Cloud API** default                         | Direct = no per-message markup, full template control, media send for gift cards. Unifonic adapter if a local BSP is required           |
+| AI            | Anthropic API — `claude-sonnet-5` (chat), `claude-opus-5` (reports), tool use     | Concierge, daily report, gift-card copy                                                                                                 |
+| Gift-card art | Brand-locked SVG template (Satori + resvg) + AI copy + AI background              | Brand-safe by construction; a raw text-to-image model cannot be trusted to keep the palette and logo right                              |
+| Auth          | Phone-first OTP over WhatsApp/SMS, JWT + rotating refresh                         | KSA norm; the phone number is also the WhatsApp identity and the Odoo `res.partner` key                                                 |
+| Observability | pino → OpenTelemetry, Sentry, `/healthz` `/readyz`                                | Odoo outages must be visible before customers notice                                                                                    |
+| Tests         | Vitest (unit/contract), Playwright (e2e ar+en), docker-compose Odoo (integration) | Booking/payment/invoice flows are the required automated coverage                                                                       |
+| CI/CD         | GitHub Actions → Docker images → target host                                      | Lint, typecheck, unit, contract, e2e on every PR                                                                                        |
 
 ### Why not put everything in Next.js?
 
@@ -131,19 +131,19 @@ the smaller total system.
 
 ## 4. Odoo modelling
 
-| Concept | Odoo model | Notes |
-|---|---|---|
-| Branch | `res.company` (+ `resource.calendar` for hours) | Company-per-branch gives per-branch invoice sequences and per-branch ZATCA EGS device registration, which ZATCA requires anyway. Also makes "classify invoices by branch" free. |
-| Service / package | `product.template` (`type=service`), `detailed_type`, custom `x_softspa_published` | Packages = products with a `sale.order` template or a bundle; both are just products to the platform |
-| Price | `product.pricelist` per company | Per-branch pricing without duplicating catalogue |
-| Duration | `appointment.type.appointment_duration` | Drives slot generation |
-| Availability | `appointment.type` + `appointment.resource` (rooms/therapists) | Read live via `get_appointment_slots` |
-| Booking | `calendar.event` with `appointment_type_id` | **This is the appointment record itself** — no intermediate table, per the spec |
-| Customer | `res.partner` (phone as natural key) | Upserted on first booking |
-| Invoice | `account.move` + `l10n_sa`, `l10n_sa_edi` | ZATCA Phase 2 clearance/reporting handled by Odoo, not by us |
-| Loyalty | `loyalty.program` / `loyalty.card` / `loyalty.rule` / `loyalty.reward` | Points live in Odoo so in-branch POS and web agree |
-| Promo codes | `loyalty.program` type `promotion`/`coupons` | Discount logic stays in Odoo; the site only passes the code |
-| Gift card | `loyalty.program` type `gift_card` → `loyalty.card` | Redeemable in-branch as well as online |
+| Concept           | Odoo model                                                                         | Notes                                                                                                                                                                           |
+| ----------------- | ---------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Branch            | `res.company` (+ `resource.calendar` for hours)                                    | Company-per-branch gives per-branch invoice sequences and per-branch ZATCA EGS device registration, which ZATCA requires anyway. Also makes "classify invoices by branch" free. |
+| Service / package | `product.template` (`type=service`), `detailed_type`, custom `x_softspa_published` | Packages = products with a `sale.order` template or a bundle; both are just products to the platform                                                                            |
+| Price             | `product.pricelist` per company                                                    | Per-branch pricing without duplicating catalogue                                                                                                                                |
+| Duration          | `appointment.type.appointment_duration`                                            | Drives slot generation                                                                                                                                                          |
+| Availability      | `appointment.type` + `appointment.resource` (rooms/therapists)                     | Read live via `get_appointment_slots`                                                                                                                                           |
+| Booking           | `calendar.event` with `appointment_type_id`                                        | **This is the appointment record itself** — no intermediate table, per the spec                                                                                                 |
+| Customer          | `res.partner` (phone as natural key)                                               | Upserted on first booking                                                                                                                                                       |
+| Invoice           | `account.move` + `l10n_sa`, `l10n_sa_edi`                                          | ZATCA Phase 2 clearance/reporting handled by Odoo, not by us                                                                                                                    |
+| Loyalty           | `loyalty.program` / `loyalty.card` / `loyalty.rule` / `loyalty.reward`             | Points live in Odoo so in-branch POS and web agree                                                                                                                              |
+| Promo codes       | `loyalty.program` type `promotion`/`coupons`                                       | Discount logic stays in Odoo; the site only passes the code                                                                                                                     |
+| Gift card         | `loyalty.program` type `gift_card` → `loyalty.card`                                | Redeemable in-branch as well as online                                                                                                                                          |
 
 **The `softspa_api` addon** exposes a small set of `@http.route(type='json',
 auth='api_key')` endpoints — `hold_slot`, `confirm_booking`, `cancel_booking`,
@@ -152,11 +152,10 @@ the race between "check availability" and "create appointment" that a pure
 external-RPC integration cannot close. It also means one network round trip on
 the critical path instead of six.
 
-> This addon requires Odoo.sh or self-hosted. **Odoo Online (SaaS) does not
-> allow custom addons** — if that's the hosting, we fall back to pure
-> `call_kw` orchestration with an advisory lock emulated via a dedicated
-> `x_softspa_hold` field, which is workable but strictly weaker. Hence
-> question Q1.
+> Confirmed viable: Soft Spa runs **Odoo.sh**, which supports custom addons
+> through its git-based deploy workflow. The addon lives in
+> `apps/odoo-addon/softspa_api` in this repo and is mirrored into the Odoo.sh
+> repository — see `docs/odoo-setup.md`.
 
 ---
 
@@ -249,18 +248,18 @@ rendered from brand templates, and Core Web Vitals budgets enforced in CI.
 Each module ends with tests green, docs updated, a commit, and a stop for your
 confirmation before the next one starts.
 
-| # | Module | Deliverable |
-|---|---|---|
-| 0 | Foundation | Monorepo, tooling, CI, `.env.example`, brand tokens, docker-compose with a real Odoo for dev |
-| 1 | Website shell | Bilingual RTL/LTR app, brand system, SEO scaffolding, security headers, analytics + consent |
-| 2 | Odoo + booking | `packages/odoo`, `softspa_api` addon, catalogue, live availability, booking saga → real Odoo appointment |
-| 3 | Payments | Gateway interface, Moyasar adapter, Mada/card/Apple Pay/wallet/pay-on-arrival, webhooks, refunds |
-| 4 | Invoicing | Odoo invoice posting, ZATCA via `l10n_sa_edi`, customer PDF, per-branch classification |
-| 5 | Account + loyalty | Profile, history, invoices, points earn/redeem against Odoo loyalty |
-| 6 | WhatsApp + gifts | Provider abstraction, receipts, confirmations, reminders, AI gift card + delivery |
-| 7 | Concierge agent | Multilingual agent on web chat + WhatsApp, Odoo-backed tools, human escalation |
-| 8 | Report agent | Scheduled per-branch daily CEO report (bookings, revenue, occupancy, top services) |
-| 9 | Hardening | Load test, pen-test checklist, runbooks, ops guide, handover |
+| #   | Module            | Deliverable                                                                                              |
+| --- | ----------------- | -------------------------------------------------------------------------------------------------------- |
+| 0   | Foundation        | Monorepo, tooling, CI, `.env.example`, brand tokens, docker-compose with a real Odoo for dev             |
+| 1   | Website shell     | Bilingual RTL/LTR app, brand system, SEO scaffolding, security headers, analytics + consent              |
+| 2   | Odoo + booking    | `packages/odoo`, `softspa_api` addon, catalogue, live availability, booking saga → real Odoo appointment |
+| 3   | Payments          | Gateway interface, Moyasar adapter, Mada/card/Apple Pay/wallet/pay-on-arrival, webhooks, refunds         |
+| 4   | Invoicing         | Odoo invoice posting, ZATCA via `l10n_sa_edi`, customer PDF, per-branch classification                   |
+| 5   | Account + loyalty | Profile, history, invoices, points earn/redeem against Odoo loyalty                                      |
+| 6   | WhatsApp + gifts  | Provider abstraction, receipts, confirmations, reminders, AI gift card + delivery                        |
+| 7   | Concierge agent   | Multilingual agent on web chat + WhatsApp, Odoo-backed tools, human escalation                           |
+| 8   | Report agent      | Scheduled per-branch daily CEO report (bookings, revenue, occupancy, top services)                       |
+| 9   | Hardening         | Load test, pen-test checklist, runbooks, ops guide, handover                                             |
 
 ---
 
@@ -271,7 +270,7 @@ If any of these is wrong, tell me and I'll adjust before it costs rework.
 1. **Odoo 17 or 18 Enterprise**, with `appointment`, `sale`, `account`,
    `loyalty`, `l10n_sa`, `l10n_sa_edi` installed and a working ZATCA
    integration already onboarded (CSIDs issued per branch). We integrate with
-   ZATCA *through* Odoo and never talk to Fatoora directly.
+   ZATCA _through_ Odoo and never talk to Fatoora directly.
 2. **One `res.company` per branch**, sharing one database. Branch list is read
    from Odoo and filtered by a published flag.
 3. Appointment slots are generated by Odoo from `appointment.type` +
@@ -300,21 +299,51 @@ If any of these is wrong, tell me and I'll adjust before it costs rework.
 
 ---
 
-## 9. Blocking questions
+## 9. Decisions
 
-1. **Odoo version and hosting** — Odoo Online (SaaS), Odoo.sh, or self-hosted?
-   This decides whether the `softspa_api` addon is possible, which changes the
-   booking module's design (atomic vs. best-effort).
-2. **Payment gateway** — Moyasar is my recommendation. Do you already hold a
-   merchant account with Moyasar, Tap, HyperPay, or PayTabs? An existing
-   account beats my preference.
-3. **WhatsApp provider** — Meta Cloud API direct is my recommendation. Is
-   there already a verified WhatsApp Business account and a Meta Business
-   Manager, or an existing contract with Unifonic/360dialog?
-4. **Hosting target and data residency** — does customer data have to stay
-   in-Kingdom (SAR-region cloud / local DC), or is AWS `me-south-1` (Bahrain)
-   acceptable?
+| Question            | Decision                  | Consequence                                                                                                                                                                                 |
+| ------------------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Odoo hosting        | **Odoo.sh, v17/18**       | The `softspa_api` addon is viable. Booking is atomic. Addon ships through the Odoo.sh git workflow (`odoo-addon/` is a deploy artifact, not a runtime dependency of our services).          |
+| Payment gateway     | **HyperPay**              | Default adapter is HyperPay COPYandPAY / Server-to-Server, with Mada, Visa/Mastercard, Apple Pay and STC Pay brands. Still behind `PaymentGateway`, so Moyasar/Tap remain one adapter away. |
+| WhatsApp            | **Meta Cloud API direct** | We own the WABA, templates and media upload. Needs Meta Business verification and template approval lead time — see the risk below.                                                         |
+| Hosting / residency | **In-Kingdom required**   | Platform tier (web, api, Postgres, Redis, object storage, logs) deploys to a Saudi region. Fully containerized so the specific provider stays a deploy-time choice.                         |
 
-Also useful but not blocking: read-only Odoo staging credentials. With those I
-can build module 2 against the real schema instead of fixtures, which removes
-most of the integration risk from this project.
+### Decision consequences worth acting on now
+
+**Residency vs. Odoo.sh — a real gap, not a technicality.**
+Odoo.sh hosts on Odoo's own infrastructure and does not currently offer a
+Saudi region. Because Odoo is the system of record for customers, bookings and
+invoices, choosing Odoo.sh means **the authoritative copy of customer personal
+data lives outside the Kingdom**, regardless of where we host our tier. Our
+in-Kingdom deployment reduces but does not eliminate that exposure.
+
+I'm building to the decision as given, with the platform tier in-Kingdom and
+data minimisation everywhere I control it: no PII in logs, encrypted phone
+numbers at rest, no analytics PII leaving the region, and no customer data
+copied to third-party SaaS. But the residency question needs a real answer
+from whoever owns PDPL compliance at Soft Spa. The options, in order of how
+much they cost:
+
+1. Confirm PDPL cross-border transfer approval for the Odoo.sh region and
+   record it. Cheapest, and often sufficient.
+2. Ask Odoo for a regional commitment in the Odoo.sh contract.
+3. Move Odoo to self-hosted in-Kingdom. Full residency, most operational work.
+
+Nothing in this architecture blocks option 3 later — the platform talks to
+Odoo over a URL.
+
+**HyperPay onboarding is the long pole.** Merchant onboarding, Mada
+certification and Apple Pay merchant-ID registration take longer than the
+integration does. The payments module ships against HyperPay's sandbox and a
+recorded-contract test suite so it is testable before credentials arrive.
+
+**WhatsApp templates need approval.** Every proactive message (receipt,
+confirmation, reminder, gift card) is a pre-approved template in Arabic and
+English. I'll submit the template catalogue early in module 6 so approval time
+overlaps with the build.
+
+### Still useful, not blocking
+
+Read-only Odoo staging credentials. With those I build module 2 against the
+real schema instead of fixtures, which removes most of the integration risk
+in this project.

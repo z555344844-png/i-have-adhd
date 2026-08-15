@@ -1,0 +1,138 @@
+/*
+ * Brand tokens as CSS custom properties.
+ *
+ * Generated from `brand.ts` conceptually, but kept as a static file so it can
+ * be loaded by surfaces that never run our TypeScript — the Odoo invoice
+ * template, the gift-card renderer, and any static campaign page.
+ *
+ * Keep in sync with `brand.ts`; `brand.test.ts` asserts they agree.
+ */
+
+:root {
+  /* Brand palette — the four canonical colours. */
+  --ss-brand-primary: #5f7361;
+  --ss-brand-sage: #bcc5bb;
+  --ss-brand-tan: #d5ba8d;
+  --ss-brand-charcoal: #6a737b;
+
+  /* Semantic tokens — light. */
+  --ss-background: #fbfaf7;
+  --ss-surface: #ffffff;
+  --ss-surface-muted: #f2f4f1;
+  --ss-border: #e2e6e0;
+  --ss-text: #3e4750;
+  --ss-text-muted: #6a737b;
+  --ss-primary: #5f7361;
+  --ss-primary-hover: #4e6050;
+  --ss-primary-contrast: #ffffff;
+  --ss-accent: #d5ba8d;
+  --ss-accent-contrast: #3e4750;
+  --ss-success: #4e7a5c;
+  --ss-warning: #b8893f;
+  --ss-danger: #a4574f;
+  --ss-focus: #5f7361;
+
+  /* Type */
+  --ss-font-family: "Vazirmatn", "Segoe UI", system-ui, -apple-system, sans-serif;
+
+  /* Space */
+  --ss-space-xs: 0.25rem;
+  --ss-space-sm: 0.5rem;
+  --ss-space-md: 1rem;
+  --ss-space-lg: 1.5rem;
+  --ss-space-xl: 2.5rem;
+  --ss-space-2xl: 4rem;
+  --ss-space-3xl: 6rem;
+
+  /* Radius */
+  --ss-radius-sm: 0.375rem;
+  --ss-radius-md: 0.75rem;
+  --ss-radius-lg: 1.25rem;
+  --ss-radius-full: 9999px;
+
+  /* Elevation */
+  --ss-shadow-sm: 0 1px 2px rgba(62, 71, 80, 0.05);
+  --ss-shadow-md: 0 4px 16px rgba(62, 71, 80, 0.07);
+  --ss-shadow-lg: 0 12px 40px rgba(62, 71, 80, 0.1);
+}
+
+/*
+ * Dark theme. Defined for both the system preference and an explicit
+ * `data-theme` choice, so a user's toggle wins in either direction and the
+ * default "system" setting still resolves.
+ */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --ss-background: #1c201d;
+    --ss-surface: #242925;
+    --ss-surface-muted: #2c322d;
+    --ss-border: #3a413b;
+    --ss-text: #e8ebe7;
+    --ss-text-muted: #aeb6ad;
+    --ss-primary: #8fa791;
+    --ss-primary-hover: #a3b8a4;
+    --ss-primary-contrast: #1c201d;
+    --ss-accent: #d5ba8d;
+    --ss-accent-contrast: #1c201d;
+    --ss-success: #7fae8c;
+    --ss-warning: #d8ac6a;
+    --ss-danger: #ce8880;
+    --ss-focus: #8fa791;
+  }
+}
+
+:root[data-theme="dark"] {
+  --ss-background: #1c201d;
+  --ss-surface: #242925;
+  --ss-surface-muted: #2c322d;
+  --ss-border: #3a413b;
+  --ss-text: #e8ebe7;
+  --ss-text-muted: #aeb6ad;
+  --ss-primary: #8fa791;
+  --ss-primary-hover: #a3b8a4;
+  --ss-primary-contrast: #1c201d;
+  --ss-accent: #d5ba8d;
+  --ss-accent-contrast: #1c201d;
+  --ss-success: #7fae8c;
+  --ss-warning: #d8ac6a;
+  --ss-danger: #ce8880;
+  --ss-focus: #8fa791;
+}
+
+/*
+ * Direction-agnostic base. Everything downstream uses logical properties
+ * (margin-inline-start, padding-inline-end, inset-inline) so a single
+ * stylesheet serves both Arabic RTL and English LTR with no mirrored file.
+ */
+html {
+  font-family: var(--ss-font-family);
+  background-color: var(--ss-background);
+  color: var(--ss-text);
+}
+
+html[dir="rtl"] {
+  /* Arabic text needs slightly more line height to breathe. */
+  line-height: 1.85;
+}
+
+html[dir="ltr"] {
+  line-height: 1.65;
+}
+
+/* A visible, brand-coloured focus ring is a requirement, not a preference. */
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--ss-focus);
+  outline-offset: 2px;
+  border-radius: var(--ss-radius-sm);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -1,0 +1,70 @@
+name: softspa-ci
+
+on:
+  push:
+    branches: ["**"]
+    paths: ["softspa/**", ".github/workflows/softspa-ci.yml"]
+  pull_request:
+    paths: ["softspa/**"]
+
+concurrency:
+  group: softspa-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    working-directory: softspa
+
+env:
+  # Pin the timezone so a test that accidentally depends on the runner's clock
+  # fails here rather than in production three hours off.
+  TZ: UTC
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+          cache-dependency-path: softspa/pnpm-lock.yaml
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Format check
+        run: pnpm format:check
+
+      - name: Typecheck
+        run: pnpm typecheck
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Unit and contract tests
+        run: pnpm test
+
+  secret-scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Fail on committed .env
+        run: |
+          if git ls-files | grep -E '(^|/)\.env$|(^|/)\.env\.(local|production|staging)$'; then
+            echo "::error::An .env file is tracked in git. Remove it and rotate the secrets."
+            exit 1
+          fi
+
+      - name: Scan history for secrets
+        uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
