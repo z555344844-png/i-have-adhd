@@ -13,6 +13,7 @@ never displayed. Anything without a marker is an incident.
     SOFTSPA_HOLD_EXPIRED      the customer took too long
     SOFTSPA_PRICE_CHANGED     the price moved while they were deciding
     SOFTSPA_DUPLICATE         same idempotency key, different request
+    SOFTSPA_AMOUNT_MISMATCH   the gateway captured a different amount
 """
 
 import logging
@@ -25,6 +26,7 @@ from odoo import fields, http
 from odoo.exceptions import UserError
 from odoo.http import request
 
+from ..models.calendar_event import PAYMENT_HOLD_MINUTES
 from ..utils import constant_time_equals, mask_phone, normalize_saudi_phone
 
 _logger = logging.getLogger(__name__)
@@ -514,6 +516,163 @@ class SoftSpaApi(http.Controller):
         if event and event._softspa_is_held():
             event.unlink()
         return {"released": True}
+
+    @http.route(
+        "/softspa/api/v1/attach_payment",
+        type="json",
+        auth="public",
+        methods=["POST"],
+        csrf=False,
+    )
+    def attach_payment(
+        self,
+        hold_token=None,
+        payment_reference=None,
+        gateway=None,
+        customer=None,
+        quoted_price_halalas=None,
+        notes=None,
+        source=None,
+        campaign=None,
+        **_,
+    ):
+        """Bind a payment attempt to a held slot, before the customer pays.
+
+        Everything needed to complete the booking is written now, while we
+        still have the customer's details in hand. When the gateway's webhook
+        arrives it carries only a payment reference and an amount — so if the
+        details were not already stored, a successful payment would have
+        nowhere to go.
+
+        The hold is extended to cover the payment window. Releasing the chair
+        while someone is on their bank's 3-D Secure page would be taking it
+        away from a customer actively paying for it.
+        """
+        _require_key()
+
+        if not payment_reference:
+            raise UserError("SOFTSPA_NOT_FOUND missing payment_reference")
+
+        Event = request.env["calendar.event"].sudo()
+        event = Event.search([("x_softspa_hold_token", "=", hold_token)], limit=1)
+
+        if not event:
+            raise UserError(f"SOFTSPA_NOT_FOUND hold {hold_token}")
+        if not event._softspa_hold_is_live():
+            raise UserError("SOFTSPA_HOLD_EXPIRED")
+
+        company = event.company_id or request.env.company
+        product = self._product_for_event(event)
+
+        # Re-read the price before sending the customer to the gateway. This
+        # is the number they are about to be charged.
+        actual_halalas = product._softspa_price_halalas(company)
+        if quoted_price_halalas is not None and int(quoted_price_halalas) != actual_halalas:
+            raise UserError(
+                f"SOFTSPA_PRICE_CHANGED {quoted_price_halalas} -> {actual_halalas}"
+            )
+
+        partner = self._upsert_partner(customer or {}, company)
+
+        event.write(
+            {
+                "name": f"{product.name} — {partner.name}",
+                "partner_ids": [(4, partner.id)],
+                "x_softspa_status": "pending_payment",
+                "x_softspa_payment_reference": payment_reference,
+                "x_softspa_payment_gateway": gateway or False,
+                "x_softspa_expected_halalas": actual_halalas,
+                "x_softspa_hold_expires_at": Event._softspa_hold_deadline(
+                    PAYMENT_HOLD_MINUTES
+                ),
+                "x_softspa_source": source,
+                "x_softspa_campaign": campaign,
+                "description": notes or False,
+            }
+        )
+
+        return {
+            "payment_reference": payment_reference,
+            "expected_halalas": actual_halalas,
+            "expires_at": fields.Datetime.to_string(event.x_softspa_hold_expires_at),
+        }
+
+    @http.route(
+        "/softspa/api/v1/confirm_paid",
+        type="json",
+        auth="public",
+        methods=["POST"],
+        csrf=False,
+    )
+    def confirm_paid(
+        self,
+        payment_reference=None,
+        paid_halalas=None,
+        payment_method=None,
+        gateway_payment_id=None,
+        **_,
+    ):
+        """Complete a booking that has been paid for.
+
+        Called from the gateway webhook and from the customer's return trip,
+        whichever arrives first — neither is reliable alone. Replaying it is
+        safe: an already-confirmed booking is returned unchanged.
+        """
+        _require_key()
+
+        Event = request.env["calendar.event"].sudo()
+        event = Event.search(
+            [("x_softspa_payment_reference", "=", payment_reference)], limit=1
+        )
+
+        if not event:
+            raise UserError(f"SOFTSPA_NOT_FOUND payment {payment_reference}")
+
+        # Replay. The webhook and the redirect routinely both arrive.
+        if event.x_softspa_status in ("confirmed", "attended"):
+            return self._booking_payload(event)
+
+        expected = event.x_softspa_expected_halalas or 0
+        paid = int(paid_halalas or 0)
+
+        if expected and paid != expected:
+            # Money moved, but not the amount we expected. Never silently
+            # accept it and never silently reject it: a person has to look,
+            # because either the customer was overcharged or the treatment
+            # is underpaid.
+            event.write(
+                {
+                    "x_softspa_status": "needs_attention",
+                    "x_softspa_paid_halalas": paid,
+                }
+            )
+            _logger.error(
+                "Payment amount mismatch on %s: expected %s, captured %s",
+                payment_reference,
+                expected,
+                paid,
+            )
+            raise UserError(f"SOFTSPA_AMOUNT_MISMATCH expected {expected} got {paid}")
+
+        event.write(
+            {
+                "x_softspa_status": "confirmed",
+                "x_softspa_paid_halalas": paid,
+                "x_softspa_reference": event.x_softspa_reference
+                or Event._softspa_next_reference(),
+                "x_softspa_hold_expires_at": False,
+                "x_softspa_hold_token": False,
+            }
+        )
+
+        _logger.info(
+            "Confirmed paid Soft Spa booking %s (%s, %s halalas)",
+            event.x_softspa_reference,
+            payment_method or "unknown method",
+            paid,
+        )
+
+        return self._booking_payload(event, price_halalas=paid or expected)
 
     @http.route(
         "/softspa/api/v1/cancel_booking",

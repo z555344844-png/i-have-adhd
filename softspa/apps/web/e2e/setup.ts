@@ -17,7 +17,20 @@ export async function setup(): Promise<void> {
   server = spawn("pnpm", ["exec", "next", "start", "-p", new URL(BASE_URL).port], {
     cwd: new URL("..", import.meta.url).pathname,
     stdio: "pipe",
-    env: { ...process.env, NODE_ENV: "production", PUBLIC_SITE_URL: BASE_URL },
+    env: {
+      ...process.env,
+      NODE_ENV: "production",
+      PUBLIC_SITE_URL: BASE_URL,
+      // A configured-but-unreachable gateway. No network call is made in
+      // these tests: webhook rejection happens at decryption, before
+      // anything is sent anywhere. Without this the endpoint answers 503
+      // and the rejection path — the security boundary — goes untested.
+      HYPERPAY_BASE_URL: "https://eu-test.oppwa.com",
+      HYPERPAY_ACCESS_TOKEN: "e2e-access-token-000000",
+      HYPERPAY_ENTITY_ID_CARD: "8a8294174b7ecb28014b9699220015ca",
+      HYPERPAY_ENTITY_ID_MADA: "8a8294174b7ecb28014b9699220015cb",
+      HYPERPAY_WEBHOOK_SECRET: "0123456789abcdef".repeat(4),
+    },
   });
 
   const deadline = Date.now() + 60_000;

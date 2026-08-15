@@ -29,8 +29,16 @@ export class FakeTransport implements Transport {
   private failures: (JsonRpcError | Error)[] = [];
   private handlers: { match: (call: RecordedCall) => boolean; respond: Responder }[] = [];
 
-  /** Register a handler for a model+method pair. Later handlers win. */
-  on(match: Partial<RecordedCall>, respond: Responder | unknown): this {
+  /**
+   * Register a handler for a model+method pair. Later handlers win.
+   *
+   * Overloaded rather than taking `Responder | unknown`: that union collapses
+   * to `unknown`, which leaves every handler callback's parameter implicitly
+   * `any` at the call site.
+   */
+  on(match: Partial<RecordedCall>, respond: Responder): this;
+  on(match: Partial<RecordedCall>, respond: object | unknown[] | string | number | boolean): this;
+  on(match: Partial<RecordedCall>, respond: unknown): this {
     const responder: Responder =
       typeof respond === "function" ? (respond as Responder) : () => respond;
 

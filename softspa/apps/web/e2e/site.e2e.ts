@@ -187,6 +187,71 @@ describe("the booking flow", () => {
   });
 });
 
+describe("the payment webhook", () => {
+  /**
+   * A public URL whose whole job is to say "this person paid". Every case
+   * here asks the same question: can someone without the key make it say so?
+   */
+  it("rejects an unsigned payload", async () => {
+    const response = await fetch(`${BASE_URL}/api/payments/webhook`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ amount: "350.00", result: { code: "000.100.110" } }),
+    });
+
+    expect(response.status).toBe(400);
+  });
+
+  it("rejects a payload with forged encryption headers", async () => {
+    const response = await fetch(`${BASE_URL}/api/payments/webhook`, {
+      method: "POST",
+      headers: {
+        "X-Initialization-Vector": "00".repeat(16),
+        "X-Authentication-Tag": "00".repeat(16),
+      },
+      body: "deadbeef",
+    });
+
+    expect(response.status).toBe(400);
+  });
+
+  it("reveals nothing about why it rejected", async () => {
+    // A verbose error is a probing tool for anyone testing forged payloads.
+    const response = await fetch(`${BASE_URL}/api/payments/webhook`, {
+      method: "POST",
+      body: "not-even-hex",
+    });
+    const text = await response.text();
+
+    expect(text).not.toMatch(/key|decrypt|secret|iv|tag/i);
+  });
+
+  it("is never cached", async () => {
+    const response = await fetch(`${BASE_URL}/api/payments/webhook`);
+    expect(response.headers.get("cache-control") ?? "").not.toContain("public");
+  });
+});
+
+describe("the payment pages", () => {
+  it("keeps the card page out of the index", async () => {
+    const { body } = await get("/ar/book/pay?checkout=abcdefgh12345678");
+    expect(body).toMatch(/name="robots"[^>]*content="[^"]*noindex/i);
+  });
+
+  it("404s a hand-edited checkout id rather than rendering a broken widget", async () => {
+    const { response } = await get("/ar/book/pay?checkout=x");
+    expect(response.status).toBe(404);
+  });
+
+  it("tells a returning customer something true when the gateway is absent", async () => {
+    // No gateway configured in this build. The page must not claim success
+    // and must not show a raw error.
+    const { response, body } = await get("/ar/book/return?id=abcdefgh12345678");
+    expect(response.status).toBe(200);
+    expect(body).toMatch(/لم تكتمل عملية الدفع|استلمنا دفعتك/);
+  });
+});
+
 describe("the source-of-truth guard, end to end", () => {
   /**
    * This build runs with NODE_ENV=production and no Odoo configured, so the

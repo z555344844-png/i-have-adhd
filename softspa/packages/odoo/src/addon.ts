@@ -36,6 +36,12 @@ export const holdResultSchema = z.object({
   duration_minutes: z.number().int().positive(),
 });
 
+export const attachPaymentResultSchema = z.object({
+  payment_reference: z.string().min(1),
+  expected_halalas: z.number().int().nonnegative(),
+  expires_at: z.string(),
+});
+
 export const bookingResultSchema = z.object({
   event_id: z.number().int().positive(),
   reference: z.string().min(1),
@@ -182,6 +188,82 @@ export class SoftSpaAddonClient {
       notes: request.notes ?? null,
       source: request.attribution?.source ?? null,
       campaign: request.attribution?.campaign ?? null,
+    });
+
+    const parsed = bookingResultSchema.parse(result);
+    return {
+      odooEventId: parsed.event_id,
+      reference: parsed.reference,
+      startsAt: odooDatetimeToIso(parsed.start),
+      endsAt: odooDatetimeToIso(parsed.stop),
+      status: parsed.status,
+      priceHalalas: Math.round(parsed.price * 100),
+      currency: parsed.currency,
+      odooPartnerId: parsed.partner_id,
+      invoiceId: parsed.invoice_id,
+    };
+  }
+
+  /**
+   * Bind a payment attempt to a held slot, before the customer pays.
+   *
+   * Everything needed to complete the booking is written now, while the
+   * customer's details are in hand. The gateway's webhook carries only a
+   * payment reference and an amount — if the details were not already
+   * stored, a successful payment would have nowhere to go.
+   */
+  async attachPayment(request: {
+    holdToken: string;
+    paymentReference: string;
+    gateway: string;
+    customer: ConfirmBookingRequest["customer"];
+    quotedPriceHalalas: number;
+    notes?: string | undefined;
+    attribution?: { source: string | null; campaign: string | null } | undefined;
+  }) {
+    const result = await this.call<unknown>("attach_payment", {
+      hold_token: request.holdToken,
+      payment_reference: request.paymentReference,
+      gateway: request.gateway,
+      customer: {
+        name: request.customer.name,
+        phone: request.customer.phone,
+        email: request.customer.email ?? null,
+        lang: request.customer.locale,
+        marketing_consent: request.customer.marketingConsent,
+      },
+      quoted_price_halalas: request.quotedPriceHalalas,
+      notes: request.notes ?? null,
+      source: request.attribution?.source ?? null,
+      campaign: request.attribution?.campaign ?? null,
+    });
+
+    const parsed = attachPaymentResultSchema.parse(result);
+    return {
+      paymentReference: parsed.payment_reference,
+      expectedHalalas: parsed.expected_halalas,
+      expiresAt: odooDatetimeToIso(parsed.expires_at),
+    };
+  }
+
+  /**
+   * Complete a booking that has been paid for.
+   *
+   * Called from the gateway webhook and from the customer's return trip,
+   * whichever arrives first — neither is reliable on its own. Replaying it
+   * is safe; an already-confirmed booking comes back unchanged.
+   */
+  async confirmPaid(request: {
+    paymentReference: string;
+    paidHalalas: number;
+    paymentMethod: string;
+    gatewayPaymentId?: string | undefined;
+  }) {
+    const result = await this.call<unknown>("confirm_paid", {
+      payment_reference: request.paymentReference,
+      paid_halalas: request.paidHalalas,
+      payment_method: request.paymentMethod,
+      gateway_payment_id: request.gatewayPaymentId ?? null,
     });
 
     const parsed = bookingResultSchema.parse(result);

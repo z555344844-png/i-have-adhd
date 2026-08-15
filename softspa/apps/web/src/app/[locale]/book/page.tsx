@@ -16,6 +16,7 @@ import { BookingForm } from "@/components/booking/booking-form";
 import { SlotPicker } from "@/components/booking/slot-picker";
 import { Link } from "@/i18n/navigation";
 import { getAddonClient } from "@/lib/booking/client";
+import { getPaymentGateway } from "@/lib/payments/gateway";
 import { getCatalogueSource, loadCatalogue, loadFromCatalogue } from "@/lib/catalogue";
 import { buildPageMetadata } from "@/lib/seo/metadata";
 
@@ -229,10 +230,22 @@ export default async function BookPage({
           slot={chosenSlot}
           locale={locale}
           bookingEnabled={getAddonClient() !== undefined}
+          paymentMethods={onlinePaymentMethods()}
         />
       </Step>
     </Shell>
   );
+}
+
+/** Only ever the methods the gateway is actually configured to take. */
+function onlinePaymentMethods(): ("mada" | "card" | "apple_pay")[] {
+  const gateway = getPaymentGateway();
+  if (!gateway) return [];
+  return gateway
+    .supportedMethods()
+    .filter((method): method is "mada" | "card" | "apple_pay" =>
+      ["mada", "card", "apple_pay"].includes(method),
+    );
 }
 
 async function loadSlots(branchId: number, serviceId: number) {

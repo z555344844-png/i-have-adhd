@@ -7,10 +7,13 @@ const intlMiddleware = createIntlMiddleware(routing);
 
 const isDevelopment = process.env.NODE_ENV !== "production";
 const odooOrigin = process.env.ODOO_URL ? new URL(process.env.ODOO_URL).origin : undefined;
+const paymentOrigin = process.env.HYPERPAY_BASE_URL
+  ? new URL(process.env.HYPERPAY_BASE_URL).origin
+  : undefined;
 
 export default function middleware(request: NextRequest) {
   const nonce = generateNonce();
-  const csp = buildCsp({ nonce, odooOrigin, isDevelopment });
+  const csp = buildCsp({ nonce, odooOrigin, paymentOrigin, isDevelopment });
 
   // The nonce has to reach the server components that render <script> tags,
   // and the only channel from middleware into rendering is a request header.
@@ -23,7 +26,7 @@ export default function middleware(request: NextRequest) {
   ) as NextResponse;
 
   response.headers.set("Content-Security-Policy", csp);
-  for (const [key, value] of Object.entries(staticSecurityHeaders(isDevelopment))) {
+  for (const [key, value] of Object.entries(staticSecurityHeaders(isDevelopment, paymentOrigin))) {
     response.headers.set(key, value);
   }
 

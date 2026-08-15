@@ -11,17 +11,36 @@ export interface CspOptions {
   nonce: string;
   /** Odoo origin, for service imagery served from the ERP. */
   odooOrigin?: string | undefined;
+  /**
+   * Payment gateway origin. Card details are collected inside the gateway's
+   * own iframe, which keeps them off our origin entirely — but the widget
+   * script and its frame have to be allowed through.
+   *
+   * Scoped to one exact origin, never a wildcard: the whole value of the
+   * arrangement is that only the gateway can render inside our checkout.
+   */
+  paymentOrigin?: string | undefined;
   /** Relaxes `upgrade-insecure-requests` and allows ws: for HMR. */
   isDevelopment?: boolean;
 }
 
-export function buildCsp({ nonce, odooOrigin, isDevelopment = false }: CspOptions): string {
+export function buildCsp({
+  nonce,
+  odooOrigin,
+  paymentOrigin,
+  isDevelopment = false,
+}: CspOptions): string {
   const imgSources = ["'self'", "data:", "blob:"];
   if (odooOrigin) imgSources.push(odooOrigin);
+  if (paymentOrigin) imgSources.push(paymentOrigin);
 
   const connectSources = ["'self'"];
   if (odooOrigin) connectSources.push(odooOrigin);
+  if (paymentOrigin) connectSources.push(paymentOrigin);
   if (isDevelopment) connectSources.push("ws:", "wss:");
+
+  const frameSources = ["'self'"];
+  if (paymentOrigin) frameSources.push(paymentOrigin);
 
   const directives: Record<string, string[]> = {
     "default-src": ["'self'"],
@@ -31,6 +50,7 @@ export function buildCsp({ nonce, odooOrigin, isDevelopment = false }: CspOption
       "'self'",
       `'nonce-${nonce}'`,
       "'strict-dynamic'",
+      ...(paymentOrigin ? [paymentOrigin] : []),
       ...(isDevelopment ? ["'unsafe-eval'"] : []),
     ],
     // Styles still need 'unsafe-inline': Next.js injects inline <style> for
@@ -40,11 +60,11 @@ export function buildCsp({ nonce, odooOrigin, isDevelopment = false }: CspOption
     "img-src": imgSources,
     "font-src": ["'self'", "data:"],
     "connect-src": connectSources,
-    "frame-src": ["'self'"],
-    // Payment gateway iframes are added in module 3, scoped to the gateway
-    // origin only — not a blanket allowance.
+    "frame-src": frameSources,
     "frame-ancestors": ["'none'"],
-    "form-action": ["'self'"],
+    // The gateway widget posts its form to the gateway before redirecting
+    // back to us, so its origin has to be allowed here too.
+    "form-action": paymentOrigin ? ["'self'", paymentOrigin] : ["'self'"],
     "base-uri": ["'self'"],
     "object-src": ["'none'"],
     "worker-src": ["'self'", "blob:"],
@@ -63,7 +83,10 @@ export function buildCsp({ nonce, odooOrigin, isDevelopment = false }: CspOption
  * the load balancer so it survives a change of hosting provider — an easy
  * thing to lose in a migration.
  */
-export function staticSecurityHeaders(isDevelopment = false): Record<string, string> {
+export function staticSecurityHeaders(
+  isDevelopment = false,
+  paymentOrigin?: string,
+): Record<string, string> {
   const headers: Record<string, string> = {
     "X-Content-Type-Options": "nosniff",
     "X-Frame-Options": "DENY",
@@ -76,7 +99,9 @@ export function staticSecurityHeaders(isDevelopment = false): Record<string, str
       "microphone=()",
       "geolocation=()",
       "interest-cohort=()",
-      "payment=(self)",
+      // Apple Pay and the Payment Request API need this on our own origin
+      // and on the gateway's iframe.
+      paymentOrigin ? `payment=(self "${paymentOrigin}")` : "payment=(self)",
     ].join(", "),
     "Cross-Origin-Opener-Policy": "same-origin",
     "Cross-Origin-Resource-Policy": "same-origin",

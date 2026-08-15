@@ -205,6 +205,24 @@
       "when": "When",
       "where": "Branch",
       "backHome": "Back to home"
+    },
+    "payment": {
+      "heading": "Payment method",
+      "onArrival": "Pay on arrival",
+      "onArrivalHelp": "Book now, pay at the branch.",
+      "mada": "Mada",
+      "card": "Credit or debit card",
+      "applePay": "Apple Pay",
+      "payNow": "Pay now",
+      "unavailable": "Online payment is unavailable right now. You can still book and pay on arrival.",
+      "securedBy": "Payment is encrypted and secure.",
+      "processing": "Confirming your payment…",
+      "processingBody": "Please don't close this page.",
+      "failed": "Payment didn't complete",
+      "failedBody": "You have not been charged. Try another method, or book and pay on arrival.",
+      "tryAgain": "Try again",
+      "needsAttention": "We've received your payment",
+      "needsAttentionBody": "We've received your payment and our team is confirming your appointment now. We'll be in touch shortly."
     }
   }
 }

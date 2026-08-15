@@ -4,6 +4,8 @@ import { type AppError, isLocale, toAppError } from "@softspa/core";
 import { getLocale } from "next-intl/server";
 import { redirect } from "@/i18n/navigation";
 import { getCatalogueSource } from "@/lib/catalogue";
+import { getPaymentGateway } from "@/lib/payments/gateway";
+import { newPaymentReference } from "@/lib/payments/reference";
 import { getAddonClient } from "./client";
 import { bookingFormSchema, firstErrorKey } from "./schema";
 
@@ -79,6 +81,65 @@ export async function createBooking(
     });
     holdToken = hold.holdToken;
 
+    // ---- Online payment -------------------------------------------------
+    if (input.paymentMethod !== "on_arrival") {
+      const gateway = getPaymentGateway();
+      if (!gateway) {
+        // Never strand the customer. Pay-on-arrival always works, and a
+        // gateway outage must not stop someone booking a treatment.
+        return { status: "error", errorCode: "PAYMENT_UNAVAILABLE", values };
+      }
+
+      const paymentReference = newPaymentReference();
+
+      // Write everything needed to finish the booking BEFORE the customer
+      // leaves for the gateway. The webhook comes back carrying only a
+      // reference and an amount — if the details were not stored first, a
+      // successful payment would have nowhere to go.
+      await addon.attachPayment({
+        holdToken: hold.holdToken,
+        paymentReference,
+        gateway: gateway.name,
+        customer: {
+          name: input.name,
+          phone: input.phone,
+          email: input.email,
+          locale: safeLocale,
+          marketingConsent: input.marketingConsent,
+        },
+        quotedPriceHalalas: hold.priceHalalas,
+        notes: input.notes,
+        attribution: {
+          source: input.source ?? null,
+          campaign: input.campaign ?? null,
+        },
+      });
+
+      const checkout = await gateway.createCheckout({
+        reference: paymentReference,
+        // The addon's price, not the browser's.
+        amountHalalas: hold.priceHalalas,
+        method: input.paymentMethod,
+        customer: { phone: input.phone, name: input.name, email: input.email },
+        returnUrl: absoluteUrl(`/${safeLocale}/book/return`),
+        locale: safeLocale,
+      });
+
+      // The hold is now owned by the payment flow; do not release it in the
+      // catch below just because this request is ending.
+      holdToken = undefined;
+
+      if (checkout.handoff.kind === "redirect") {
+        redirect({ href: checkout.handoff.url as "/", locale: safeLocale });
+      }
+
+      redirect({
+        href: `/book/pay?checkout=${encodeURIComponent(checkout.checkoutId)}&method=${input.paymentMethod}&ref=${encodeURIComponent(paymentReference)}`,
+        locale: safeLocale,
+      });
+    }
+
+    // ---- Pay on arrival --------------------------------------------------
     const booking = await addon.confirmBooking({
       holdToken: hold.holdToken,
       idempotencyKey,
@@ -129,6 +190,12 @@ export async function createBooking(
 
   // Unreachable: redirect() above always throws.
   return { status: "idle" };
+}
+
+/** Absolute URL for a gateway return trip. Must be https in production. */
+function absoluteUrl(path: string): string {
+  const base = (process.env.PUBLIC_SITE_URL ?? "http://localhost:3000").replace(/\/$/, "");
+  return `${base}${path}`;
 }
 
 function isRedirectError(error: unknown): boolean {

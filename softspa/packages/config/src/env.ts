@@ -72,12 +72,18 @@ export const envSchema = z
     HYPERPAY_ENTITY_ID_CARD: z.string().min(8),
     HYPERPAY_ENTITY_ID_MADA: z.string().min(8),
     HYPERPAY_ENTITY_ID_APPLEPAY: z.string().min(8).optional(),
-    HYPERPAY_WEBHOOK_SECRET: secret(32),
-    /** HyperPay encrypts webhook payloads; this is the AES key, hex-encoded. */
-    HYPERPAY_WEBHOOK_IV_HEX: z
+    HYPERPAY_ENTITY_ID_STCPAY: z.string().min(8).optional(),
+    /**
+     * HyperPay encrypts its webhooks rather than signing them, so this key is
+     * what authenticates them — it is the only thing between the webhook
+     * endpoint and anyone who wants a free treatment.
+     *
+     * Exactly 32 bytes, hex. A wrong length fails every notification with an
+     * opaque decryption error at 3am, so it is checked at boot instead.
+     */
+    HYPERPAY_WEBHOOK_SECRET: z
       .string()
-      .regex(/^[0-9a-fA-F]+$/)
-      .optional(),
+      .regex(/^[0-9a-fA-F]{64}$/, "must be exactly 32 bytes, hex-encoded (64 characters)"),
 
     // ---- WhatsApp: Meta Cloud API ---------------------------------------
     WHATSAPP_PHONE_NUMBER_ID: z.string().min(5),
@@ -198,7 +204,6 @@ export const SECRET_ENV_KEYS = [
   "ODOO_WEBHOOK_SECRET",
   "HYPERPAY_ACCESS_TOKEN",
   "HYPERPAY_WEBHOOK_SECRET",
-  "HYPERPAY_WEBHOOK_IV_HEX",
   "WHATSAPP_ACCESS_TOKEN",
   "WHATSAPP_VERIFY_TOKEN",
   "WHATSAPP_APP_SECRET",

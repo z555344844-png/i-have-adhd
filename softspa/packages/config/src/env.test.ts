@@ -17,7 +17,7 @@ function baseEnv(overrides: Record<string, string> = {}): NodeJS.ProcessEnv {
     HYPERPAY_ACCESS_TOKEN: "hyperpay-token-abcdefghij",
     HYPERPAY_ENTITY_ID_CARD: "8a8294174b7ecb28014b9699220015ca",
     HYPERPAY_ENTITY_ID_MADA: "8a8294174b7ecb28014b9699220015cb",
-    HYPERPAY_WEBHOOK_SECRET: "hp-webhook-abcdefghijklmnopqrstuvwxyz01",
+    HYPERPAY_WEBHOOK_SECRET: "0123456789abcdef".repeat(4),
     WHATSAPP_PHONE_NUMBER_ID: "123456789012345",
     WHATSAPP_BUSINESS_ACCOUNT_ID: "987654321098765",
     WHATSAPP_ACCESS_TOKEN: "wa-access-token-abcdefghijklmnopqrst",
@@ -72,6 +72,20 @@ describe("loadEnv", () => {
     expect(() =>
       loadEnv(baseEnv({ ENCRYPTION_KEY: Buffer.alloc(16, 1).toString("base64") })),
     ).toThrow(/ENCRYPTION_KEY/);
+  });
+
+  it("rejects a HyperPay notification key of the wrong length", () => {
+    // A 16-byte key fails every webhook with an opaque decryption error.
+    // Catching it at boot is far cheaper than catching it in production.
+    expect(() => loadEnv(baseEnv({ HYPERPAY_WEBHOOK_SECRET: "abcd".repeat(4) }))).toThrow(
+      /HYPERPAY_WEBHOOK_SECRET/,
+    );
+  });
+
+  it("rejects a non-hex HyperPay notification key", () => {
+    expect(() => loadEnv(baseEnv({ HYPERPAY_WEBHOOK_SECRET: "z".repeat(64) }))).toThrow(
+      /HYPERPAY_WEBHOOK_SECRET/,
+    );
   });
 
   it("rejects placeholder secrets", () => {

@@ -52,6 +52,12 @@ export const bookingFormSchema = z.object({
   /** What the customer was shown. The addon rejects a mismatch. */
   quotedPriceHalalas: z.coerce.number().int().nonnegative(),
 
+  /**
+   * How they want to pay. Only ever the customer's *choice* — the amount and
+   * the outcome come from the gateway, never from this form.
+   */
+  paymentMethod: z.enum(["on_arrival", "mada", "card", "apple_pay"]).default("on_arrival"),
+
   /** First-touch attribution, carried from the landing page. */
   source: z.string().max(200).optional(),
   campaign: z.string().max(200).optional(),

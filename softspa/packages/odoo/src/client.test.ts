@@ -202,7 +202,8 @@ describe("retries", () => {
   });
 
   it("backs off between attempts instead of hammering", async () => {
-    const sleep = vi.fn(async () => {});
+    // Typed with the parameter so the assertion below can read it.
+    const sleep = vi.fn(async (_ms: number) => {});
     const transport = new FakeTransport()
       .on({ model: "common", method: "login" }, fixtures.UID)
       .on({ model: MODELS.company, method: "search_read" }, []);

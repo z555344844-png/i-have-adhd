@@ -10,6 +10,12 @@ _logger = logging.getLogger(__name__)
 # abandoned checkout does not block a therapist for the afternoon.
 HOLD_MINUTES = 10
 
+# A card payment needs longer: the customer has to enter details and pass a
+# bank 3-D Secure challenge, and HyperPay's own checkout lives for 30 minutes.
+# Releasing the slot before the gateway gives up would take the chair away
+# from a customer who is actively paying for it.
+PAYMENT_HOLD_MINUTES = 30
+
 
 class CalendarEvent(models.Model):
     """An appointment.
@@ -74,6 +80,38 @@ class CalendarEvent(models.Model):
         help="When an unconfirmed hold is released back to availability.",
     )
 
+    x_softspa_payment_reference = fields.Char(
+        string="Payment reference",
+        copy=False,
+        index=True,
+        help=(
+            "Our reference, sent to the gateway and echoed back on the "
+            "webhook. This is how an incoming payment finds its booking."
+        ),
+    )
+
+    x_softspa_payment_gateway = fields.Char(
+        string="Payment gateway",
+        copy=False,
+        help="Which gateway took the payment, for reconciliation.",
+    )
+
+    x_softspa_paid_halalas = fields.Integer(
+        string="Amount paid (halalas)",
+        copy=False,
+        help=(
+            "What the gateway actually captured, in integer halalas. Stored "
+            "separately from the expected price so a partial capture is "
+            "visible rather than assumed away."
+        ),
+    )
+
+    x_softspa_expected_halalas = fields.Integer(
+        string="Amount expected (halalas)",
+        copy=False,
+        help="The price quoted when the customer was sent to the gateway.",
+    )
+
     x_softspa_source = fields.Char(string="Marketing source", copy=False)
     x_softspa_campaign = fields.Char(string="Marketing campaign", copy=False)
 
@@ -93,6 +131,11 @@ class CalendarEvent(models.Model):
             "UNIQUE(x_softspa_hold_token)",
             "This hold token is already in use.",
         ),
+        (
+            "softspa_payment_reference_unique",
+            "UNIQUE(x_softspa_payment_reference)",
+            "This payment reference is already attached to a booking.",
+        ),
     ]
 
     @api.model
@@ -105,8 +148,8 @@ class CalendarEvent(models.Model):
         return sequence
 
     @api.model
-    def _softspa_hold_deadline(self):
-        return fields.Datetime.now() + timedelta(minutes=HOLD_MINUTES)
+    def _softspa_hold_deadline(self, minutes=HOLD_MINUTES):
+        return fields.Datetime.now() + timedelta(minutes=minutes)
 
     @api.model
     def _softspa_release_expired_holds(self):
@@ -118,10 +161,15 @@ class CalendarEvent(models.Model):
         """
         expired = self.sudo().search(
             [
+                # Only plain holds. A `pending_payment` event whose deadline
+                # passed may still have money attached to it, so it becomes a
+                # case for a human rather than something to delete.
                 ("x_softspa_status", "=", "held"),
                 ("x_softspa_hold_expires_at", "<", fields.Datetime.now()),
             ]
         )
+
+        self._softspa_flag_stale_payments()
         if not expired:
             return 0
 
@@ -133,6 +181,32 @@ class CalendarEvent(models.Model):
         expired.unlink()
         return count
 
+    @api.model
+    def _softspa_flag_stale_payments(self):
+        """Move abandoned card checkouts out of the way — carefully.
+
+        A `pending_payment` event past its deadline is one of two things: a
+        customer who closed the tab before paying, or a payment that
+        succeeded while our webhook endpoint was down. The two look
+        identical from here, and deleting the second loses a booking someone
+        paid for.
+
+        So these are never deleted. They are flagged for a person to check
+        against the gateway.
+        """
+        stale = self.sudo().search(
+            [
+                ("x_softspa_status", "=", "pending_payment"),
+                ("x_softspa_hold_expires_at", "<", fields.Datetime.now()),
+            ]
+        )
+        if stale:
+            _logger.warning(
+                "Flagging %s Soft Spa payments that never completed", len(stale)
+            )
+            stale.write({"x_softspa_status": "needs_attention"})
+        return len(stale)
+
     def _softspa_is_held(self):
         self.ensure_one()
         return self.x_softspa_status == "held"
@@ -140,7 +214,7 @@ class CalendarEvent(models.Model):
     def _softspa_hold_is_live(self):
         self.ensure_one()
         return (
-            self._softspa_is_held()
+            self.x_softspa_status in ("held", "pending_payment")
             and self.x_softspa_hold_expires_at
             and self.x_softspa_hold_expires_at > fields.Datetime.now()
         )

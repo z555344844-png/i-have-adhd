@@ -58,6 +58,9 @@ describe("message catalogues", () => {
       // A phone-format hint. Rendering it in Arabic-Indic digits would show
       // a format the phone keypad cannot produce.
       "book.form.phonePlaceholder",
+      // Apple's brand name. Apple's guidelines require it verbatim, and it
+      // is not localised on Arabic iOS either.
+      "book.payment.applePay",
     ]);
     const arabicScript = /[؀-ۿ]/;
 

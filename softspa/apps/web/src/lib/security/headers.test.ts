@@ -99,6 +99,54 @@ describe("staticSecurityHeaders", () => {
   });
 });
 
+describe("payment gateway allowances", () => {
+  const withGateway = directives(
+    buildCsp({ nonce: "n", paymentOrigin: "https://eu-test.oppwa.com" }),
+  );
+
+  it("allows the gateway to frame its card form", () => {
+    // Card details are collected inside the gateway's iframe, which keeps
+    // them off our origin entirely and out of PCI scope beyond SAQ-A.
+    expect(withGateway.get("frame-src")).toContain("https://eu-test.oppwa.com");
+  });
+
+  it("allows the gateway's widget script", () => {
+    expect(withGateway.get("script-src")).toContain("https://eu-test.oppwa.com");
+  });
+
+  it("allows the gateway as a form target", () => {
+    expect(withGateway.get("form-action")).toContain("https://eu-test.oppwa.com");
+  });
+
+  it("scopes every allowance to one exact origin, never a wildcard", () => {
+    // The whole value of the arrangement is that only the gateway can render
+    // inside our checkout. A bare `https:` or `*` source would allow any
+    // host to inject a script into the payment page.
+    for (const [directive, sources] of withGateway) {
+      for (const source of sources) {
+        expect(source, `${directive} allows ${source}`).not.toBe("*");
+        expect(source, `${directive} allows ${source}`).not.toBe("https:");
+        expect(source, `${directive} allows ${source}`).not.toMatch(/^https:\/\/\*/);
+      }
+    }
+  });
+
+  it("still refuses inline scripts with a gateway configured", () => {
+    expect(withGateway.get("script-src")).not.toContain("'unsafe-inline'");
+  });
+
+  it("grants nothing when no gateway is configured", () => {
+    const without = directives(buildCsp({ nonce: "n" }));
+    expect(without.get("frame-src")).toEqual(["'self'"]);
+    expect(without.get("form-action")).toEqual(["'self'"]);
+  });
+
+  it("enables the payment permission for Apple Pay on both origins", () => {
+    const headers = staticSecurityHeaders(false, "https://eu-test.oppwa.com");
+    expect(headers["Permissions-Policy"]).toContain('payment=(self "https://eu-test.oppwa.com")');
+  });
+});
+
 describe("generateNonce", () => {
   it("produces a fresh value every call", () => {
     const nonces = new Set(Array.from({ length: 200 }, () => generateNonce()));

@@ -41,6 +41,9 @@ importers:
       '@softspa/odoo':
         specifier: workspace:*
         version: link:../../packages/odoo
+      '@softspa/payments':
+        specifier: workspace:*
+        version: link:../../packages/payments
       '@softspa/ui':
         specifier: workspace:*
         version: link:../../packages/ui
@@ -109,6 +112,22 @@ importers:
         version: 2.1.9(@types/node@22.20.1)(lightningcss@1.32.0)
 
   packages/odoo:
+    dependencies:
+      '@softspa/core':
+        specifier: workspace:*
+        version: link:../core
+      zod:
+        specifier: ^3.24.1
+        version: 3.25.76
+    devDependencies:
+      typescript:
+        specifier: ^5.7.2
+        version: 5.9.3
+      vitest:
+        specifier: ^2.1.8
+        version: 2.1.9(@types/node@22.20.1)(lightningcss@1.32.0)
+
+  packages/payments:
     dependencies:
       '@softspa/core':
         specifier: workspace:*

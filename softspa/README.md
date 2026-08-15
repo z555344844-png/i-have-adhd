@@ -34,8 +34,8 @@ stop — that field belongs in Odoo.
 | 0   | Foundation — monorepo, brand system, config, dev stack | ✅ done |
 | 1   | Website — bilingual RTL/LTR shell, SEO, security       | ✅ done |
 | 2   | Odoo integration & booking                             | ✅ done |
-| 3   | Payments (HyperPay)                                    | ⬜ next |
-| 4   | Invoicing (ZATCA via Odoo)                             | ⬜      |
+| 3   | Payments (HyperPay)                                    | ✅ done |
+| 4   | Invoicing (ZATCA via Odoo)                             | ⬜ next |
 | 5   | Account & loyalty                                      | ⬜      |
 | 6   | WhatsApp & AI gift cards                               | ⬜      |
 | 7   | Multilingual concierge agent                           | ⬜      |
@@ -78,7 +78,7 @@ packages/
   config/        Env schema, validated at boot                     ← tested
   ui/            Brand tokens, contrast-checked                    ← tested
   odoo/          Typed Odoo JSON-RPC client + addon client         ← tested
-  payments/      PaymentGateway interface + HyperPay adapter       (module 3)
+  payments/      PaymentGateway interface + HyperPay adapter       ← tested
   messaging/     MessagingProvider + WhatsApp Cloud API adapter    (module 6)
   ai/            Anthropic clients, agent tools, guardrails        (module 7)
 infra/           Docker, deployment, CI
@@ -118,6 +118,11 @@ two loyalty balances and a reminder sent to nobody.
 
 **Never log a phone number, a full name, or an amount tied to a person.**
 `maskPhone()` exists for this. PDPL is not optional.
+
+**Money never comes from the browser.** A form can carry a price for display,
+but the amount charged is always re-read from Odoo server-side, and the amount
+captured is always compared against it. A gateway is authoritative about what
+it took, never about what was owed.
 
 **Colours come from `@softspa/ui`.** A hex code anywhere else is a bug — the
 brand has to look the same on the website, the invoice, and the gift card.

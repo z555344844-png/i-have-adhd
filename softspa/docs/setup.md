@@ -66,16 +66,37 @@ ODOO_API_KEY=<generate one in the local instance>
 ### HyperPay
 
 `HYPERPAY_ACCESS_TOKEN`, `HYPERPAY_ENTITY_ID_CARD`, `HYPERPAY_ENTITY_ID_MADA`,
-`HYPERPAY_ENTITY_ID_APPLEPAY`, `HYPERPAY_WEBHOOK_SECRET`.
+`HYPERPAY_ENTITY_ID_APPLEPAY`, `HYPERPAY_ENTITY_ID_STCPAY`,
+`HYPERPAY_WEBHOOK_SECRET`.
 
-From the HyperPay merchant portal, under Administration → Channels. Note that
-**Mada requires its own entity ID** — routing a Mada card through the card
-entity is declined at the acquirer. Apple Pay needs a third entity plus a
-merchant identity certificate registered with Apple against the production
-domain.
+From the HyperPay merchant portal, under Administration → Channels.
+
+**Mada requires its own entity ID.** It is a separate rail, not a brand within
+the card entity, and routing a Mada card through the card entity is declined
+at the acquirer with a message that does not say why. This is the single most
+common HyperPay mistake in Saudi Arabia.
+
+Apple Pay needs a third entity plus a merchant identity certificate registered
+with Apple against the production domain — that registration is tied to the
+exact domain, so it has to be redone if the domain changes.
 
 Sandbox host is `https://eu-test.oppwa.com`; production is `https://oppwa.com`.
 The config layer refuses to boot in production while the test host is set.
+
+**The notification key** (`HYPERPAY_WEBHOOK_SECRET`) is under Administration →
+Webhooks. HyperPay **encrypts** its notifications rather than signing them, so
+this key is what authenticates them — it is the only thing between the webhook
+endpoint and anyone who wants a free treatment. It must be exactly 32 bytes as
+64 hex characters; the config layer rejects any other length at boot, because
+a wrong one fails every notification with an opaque decryption error.
+
+Point the webhook at `https://<your-domain>/api/payments/webhook`.
+
+**Before credentials arrive:** leave the HyperPay variables unset. Outside
+production the platform falls back to an in-memory gateway so the whole
+booking and payment flow can be walked through — merchant onboarding and Mada
+certification take considerably longer than the integration does. That fake
+refuses to construct in production.
 
 ### WhatsApp Cloud API
 

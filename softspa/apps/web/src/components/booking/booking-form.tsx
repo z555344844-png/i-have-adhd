@@ -23,12 +23,15 @@ export function BookingForm({
   slot,
   locale,
   bookingEnabled,
+  paymentMethods,
 }: {
   branch: Branch;
   service: Service;
   slot: Slot;
   locale: Locale;
   bookingEnabled: boolean;
+  /** Online methods this configuration can actually take, today. */
+  paymentMethods: ("mada" | "card" | "apple_pay")[];
 }) {
   const t = useTranslations("book");
   const errors = useTranslations("book.errors");
@@ -132,12 +135,61 @@ export function BookingForm({
         <span>{t("form.marketing")}</span>
       </label>
 
-      <p className="rounded-md bg-surface-muted px-4 py-3 text-sm text-muted">
-        {t("form.payOnArrival")}
-      </p>
+      <PaymentChoice methods={paymentMethods} />
 
       <SubmitButton disabled={!bookingEnabled} />
     </form>
+  );
+}
+
+/**
+ * How to pay.
+ *
+ * Pay-on-arrival is the default and is always offered. It works when the
+ * gateway is down, when a card is declined, and for customers who simply
+ * prefer it — and a spa can take the money at reception, so there is no
+ * reason to make online payment a gate on booking at all.
+ */
+function PaymentChoice({ methods }: { methods: ("mada" | "card" | "apple_pay")[] }) {
+  const t = useTranslations("book.payment");
+
+  const labels: Record<string, string> = {
+    mada: t("mada"),
+    card: t("card"),
+    apple_pay: t("applePay"),
+  };
+
+  return (
+    <fieldset className="rounded-lg border border-border bg-surface p-5">
+      <legend className="px-2 text-sm font-semibold text-ink">{t("heading")}</legend>
+
+      <label className="flex items-start gap-3 py-2 text-sm">
+        <input
+          type="radio"
+          name="paymentMethod"
+          value="on_arrival"
+          defaultChecked
+          className="mt-1"
+        />
+        <span>
+          <span className="block text-ink">{t("onArrival")}</span>
+          <span className="block text-xs text-muted">{t("onArrivalHelp")}</span>
+        </span>
+      </label>
+
+      {methods.map((method) => (
+        <label key={method} className="flex items-center gap-3 py-2 text-sm">
+          <input type="radio" name="paymentMethod" value={method} />
+          <span className="text-ink">{labels[method]}</span>
+        </label>
+      ))}
+
+      {methods.length === 0 ? (
+        <p className="mt-2 text-xs text-muted">{t("unavailable")}</p>
+      ) : (
+        <p className="mt-2 text-xs text-muted">{t("securedBy")}</p>
+      )}
+    </fieldset>
   );
 }
 
@@ -237,6 +289,10 @@ function codeMessage(code: string | undefined, locale: Locale): string {
     ODOO_UNAVAILABLE: {
       ar: "نظامنا غير متاح مؤقتاً. حاول بعد قليل أو تواصل معنا.",
       en: "Our system is briefly unavailable. Please try again shortly.",
+    },
+    PAYMENT_DECLINED: {
+      ar: "رُفضت عملية الدفع من البنك. جرّب وسيلة دفع أخرى.",
+      en: "Your bank declined the payment. Please try another method.",
     },
     NOT_FOUND: {
       ar: "لم نعثر على هذه الخدمة. اختر خدمة أخرى.",
