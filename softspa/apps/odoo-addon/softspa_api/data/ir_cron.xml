@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+  <data noupdate="1">
+
+    <!--
+      Release abandoned holds.
+
+      A held slot is invisible to other customers and to reception. Without
+      this job, every closed tab and failed card permanently removes a slot
+      from the day's availability, and the branch loses bookings it never
+      knew it could have taken.
+
+      Runs every 5 minutes against a 10-minute hold, so a slot is free again
+      within 15 minutes at worst.
+    -->
+    <record id="cron_release_expired_holds" model="ir.cron">
+      <field name="name">Soft Spa: release expired booking holds</field>
+      <field name="model_id" ref="calendar.model_calendar_event"/>
+      <field name="state">code</field>
+      <field name="code">model._softspa_release_expired_holds()</field>
+      <field name="interval_number">5</field>
+      <field name="interval_type">minutes</field>
+      <field name="numbercall">-1</field>
+      <field name="active" eval="True"/>
+      <field name="doall" eval="False"/>
+    </record>
+
+  </data>
+</odoo>

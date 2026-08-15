@@ -1,0 +1,82 @@
+# Local development stack.
+#
+# Includes a real Odoo, not a mock. The integration surface with Odoo is the
+# highest-risk part of this system, and a fake would let us build against a
+# schema that doesn't exist. `docs/odoo-setup.md` covers seeding it with the
+# branches, services and appointment types the platform expects.
+#
+# Production does NOT use this file — see infra/docker/docker-compose.prod.yml
+# and docs/deployment.md.
+
+name: softspa-dev
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: softspa
+      POSTGRES_PASSWORD: softspa
+      POSTGRES_DB: softspa
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U softspa"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # Odoo keeps its own database, separate from the platform's.
+  odoo-postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: odoo
+      POSTGRES_PASSWORD: odoo
+      POSTGRES_DB: postgres
+    volumes:
+      - odoo-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U odoo"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  odoo:
+    # Pin the minor version. An Odoo point release can change the appointment
+    # module's method signatures, and we want that to be a deliberate upgrade.
+    image: odoo:17.0
+    depends_on:
+      odoo-postgres:
+        condition: service_healthy
+    environment:
+      HOST: odoo-postgres
+      USER: odoo
+      PASSWORD: odoo
+    ports:
+      - "8069:8069"
+    volumes:
+      - odoo-data:/var/lib/odoo
+      # Our addon is mounted so it can be developed here and deployed to
+      # Odoo.sh through its git workflow.
+      - ../../apps/odoo-addon:/mnt/extra-addons:ro
+    command: ["odoo", "--addons-path=/usr/lib/python3/dist-packages/odoo/addons,/mnt/extra-addons"]
+
+volumes:
+  postgres-data:
+  odoo-postgres-data:
+  redis-data:
+  odoo-data:
